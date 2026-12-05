@@ -1,0 +1,1 @@
+Initial exhaustive scan interrupted because per-security DataFrame reindexing was unnecessarily slow. Replaced with equivalent per-period matrix scan; no portfolio evaluation or model training was performed. Results retained in subsequent runs.

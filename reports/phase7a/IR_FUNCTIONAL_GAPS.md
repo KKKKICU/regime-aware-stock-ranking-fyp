@@ -1,0 +1,20 @@
+# Original functionality: existing, newly connected and missing
+
+This is a current delivery audit, not a revised IR or claim of exact report replication. Original methodological comparison remains `reports/methodology/lambdamart_report_vs_code_audit.md` (approved PDF hash and page references recorded there). That audit describes its October checkpoint; later experiments do not retrospectively replace it. The current overview and saved Phase2–6C reports supply the subsequent implementation state.
+
+| Function / research intention | Current status after Phase7A | Evidence / remaining limit |
+|---|---|---|
+| Stock ranking and portfolio inspection | Working existing functionality; preserved | Actual LambdaMART and linear models, historical eligible universe, saved Top10 holdings/ranks/weights/changes; different variants remain separate |
+| Explain selected stocks | Working existing reasons and saved contributions; research access improved | Existing Stocks page remains; library exposes fitted-model/config/report evidence and reconciled realised attribution. No invented SHAP, causal explanation or profit confidence |
+| Historical evaluation versus simple strategies | Working conditionally | Saved benchmark, momentum and learned comparisons now accessible with scope/period/cost context. Not economic certification or untouched confirmation |
+| Risk-aware decision support / original regime question | Implemented experimental alternatives, no permanent policy selected | Allocation/exposure/downside studies accessible. Earlier E2 surrogate qualified by Phase4 exact analysis. Library does not assert the report's original three-state regime is an exact implemented protocol |
+| Recommendation reliability / RQ3 | Research executed; negative/mixed evidence now accessible | RQ3 associations and uncertainty exposed. Earlier audit's “not completed” is historical; no validated success-probability or dependable return-improvement claim now exists |
+| Data provenance and methodological transparency | Substantially improved | Inventory, source revisions, saved configuration/source hashes, downloads and independent status axes. Not a claim all fields/cashflows are validated |
+| Economically valid full historical ranking and portfolio comparisons | Blocked or conditional, depending on source/scope | Phase6B gate table and Phase6C acquisition checklist; legal-share/adjustment conventions, paired quotes, dated event metadata and residual rights still unresolved |
+| Complete delisted-security exit values | Still incomplete | WBA cash known but contingent right/unit valuation unresolved; saved sensitivity is not primary complete consideration. Other source gates remain explicit; no new exit investigation |
+| Full-universe historical issuer financials | Incomplete / source-gated | Original and expanded raw cohorts separated; mapping/class/coverage failures preserved. Expanded raw Nasdaq is not a successfully reconciled generalisation study |
+| Live or prospective recommendations | Missing / not started | Historical replay is not prospective. No fresh validated packet or outcomes. University LSEG export checklist and prospective readiness supplied |
+| Literal replication of approved IR | Not claimed | Target/execution/grade/cost/data differences remain documented, not silently repaired. Development-stage PIT membership is a justified scope improvement, not automatically an error |
+| Interface deployment/usability evidence | Functional tests executed; visual QA limited | Actual Streamlit app runs. Browser capture unavailable because Mac locked; AppTest inspection does not replace a full visual/accessibility study |
+
+The next justified development step is supervised user inspection of the library and acquisition of the bounded missing source exports. Only after their evidence gates pass should a separately registered, matched economic comparison be considered. Adding a global “best model”, a confidence gauge or another model-search grid would overstate current evidence.

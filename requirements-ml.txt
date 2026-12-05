@@ -1,0 +1,6 @@
+-r requirements.txt
+# MLPRegressor.fit(sample_weight=...) requires scikit-learn 1.7 or newer.
+scikit-learn>=1.7,<2
+xgboost>=2.1,<4
+# SHAP for the random forest (tools/export_fyp_shap.py); XGBoost's own TreeSHAP covers XGB and LambdaMART.
+shap>=0.54,<1

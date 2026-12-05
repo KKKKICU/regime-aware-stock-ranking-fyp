@@ -1,0 +1,15 @@
+# PHASE6-IDENTITY-1 — registered data-foundation repair
+
+Starting HEAD c33c34c; working tree clean before this task. No model fit, portfolio backtest, settings/default/IR change or historical result replacement is planned.
+
+Hypothesis: applying explicit source-row/date/name reconciliation before cohort filtering changes the economic scope of the registered financial cohort and exposes unsupported issuer/price continuities. This is a data validation question, independent of investment returns.
+
+Build an immutable content-versioned identity dataset from preserved source snapshots/events/reference rows, previously observed membership, original/expanded source registrations and dated SEC evidence. Record raw identifiers, local historical-security IDs (not invented PermIDs), issuer associations, class, valid intervals, evidence dates, retrospective audit dates, status and unresolved cases. Exact source-row mappings must precede filtering. No fuzzy name/current ticker/root matching can approve an issuer. No price or share histories will be spliced.
+
+Review every inherited correction and duplicate source row, not just sampled JCI/LILAK. Reuse dated source/reference data and cached SEC filings. Bounded primary-source confirmation of JCI and LiLAC transitions; record publication/event/observation times separately. Primary facts about an event do not certify LSEG adjustment units. Preserve contradictions, including share-class differences.
+
+Produce two explicitly labelled layers: observed-key reconstruction (conditional vendor-key scope) and a strict admitted cohort excluding unresolved security relationships. Keep the full intended registration and all quarantines. SEC financial joins require a separately approved dated association, linked primary-document hash and filing metadata, and label/feature availability checks. Price eligibility, membership, feature availability, issuer association and accounting executability remain separate. Retrospective vendor corrections are not an announcement-time identity feed.
+
+Report before/after counts for original32 and expanded48 per market, monthly candidate sets, former/dead/class names, first-entry cohorts and all unresolved identities. Original Nasdaq extension gate (12 approved, half dead mapped,8 new candidates,60 prior financial months,60% any/40% three financials annually,15 combined candidates) is unchanged. No cohort enlargement to pass it. Deterministic later-entry feasibility candidates use source order and hashing only, no return selection.
+
+Verify source hashes, row provenance, [join,leave) boundaries, duplicate/collision rejection, no SEC fallback for unresolved identities, class-specific transitions, feature values unchanged, no invented prices/shares/proceeds and deterministic rebuilds. Run full tests and independent output checks. If source, identity or accounting gates remain incomplete, run no ML comparison. Identify minimum future matched rerun only after gates, preserving inspected-date exploratory status.

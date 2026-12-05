@@ -1,0 +1,11 @@
+# PHASE8-BASELINE-RECOVERY-1
+
+Parent77a0b73;source task read completely;start clean. No data source or model chosen using returns. Prior18issues are triaged individually,not treated as18software bugs. Preserve old raw inputs,model files,ledgers and source/report archives. Default app study/model/cost/date remain.
+
+Fix presentation-only E2proxy labels and archive comparability wording,qualify source-return claims,andraise dependency floors compatible with actual MLPusage. Add regressions and run actual app paths/fullsuite. Legacy operational UI module has a byte-hash guard;preserve it and provide explicit active-app qualification rather than modify its historical source or weaken the guard. No old numerical report regeneration.
+
+Dataset gates,declared before inspecting performance:actual immutable local source or an explicitly different recovered version;documented use/retention scope;exact security/sample identity with no present-ticker inference;consistent documented price/return/event convention and benchmark;>=15eligible names/Top10;required253observed trailing quotes and original-fold history;no unexplained endpoint fill;declared target;knowledge-time joins;resource feasibility. Portfolio additionally requires independently supported corporate action/share-unit/cashflow treatment. A missing outcome is not zero. Missing evidence blocks only the relevant scope;no full-index certification is required for a disclosed survivor study.
+
+A:locate originalDarkMatterNet hash-matched files and notebook/metadata;do not equate IR306count or a current daily-updated download with recovered original. B:use completed LSEG checks,no renewed Phase6source searches. C:assess the existing frozen Yahoo snapshots and independent live probes separately;no Yahoo-LSEGmerge or active-only PITclaim. No broad new download or training grid.
+
+If no complete ranking foundation passes,deliver remediation,feasibility decision,versioned blocked baseline protocol,RQmatrix,reproducibility and next exact prerequisite. Do not manufacture a baseline result. If a foundation actually passes,predeclare one frozen-settings baseline before fitting and execute only the enabled evaluation tier. Changed research question/population/target needs explicit academic discussion.

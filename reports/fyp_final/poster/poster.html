@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FYP poster (draft): Regime Aware Machine Learning Stock Ranking</title>
+<!-- DRAFT poster, A1 portrait (594 x 841 mm). Edit the text in your own words; render with make_poster.py. -->
+<style>
+  @page { size: 594mm 841mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 2245px; height: 3179px; font-family: "Helvetica Neue", Arial, sans-serif; color: #1b1b1b; background: #ffffff; }
+  .page { width: 100%; height: 100%; padding: 70px 80px; display: flex; flex-direction: column; gap: 40px; }
+  header { display: grid; grid-template-columns: 1fr 230px; gap: 40px; align-items: center; border-bottom: 8px solid #0b3d91; padding-bottom: 36px; }
+  header h1 { font-size: 78px; line-height: 1.08; margin: 0 0 22px; color: #0b3d91; letter-spacing: -0.5px; }
+  header .who { font-size: 34px; line-height: 1.45; color: #333; }
+  header .who b { color: #1b1b1b; }
+  header img { width: 230px; justify-self: end; }
+  .cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 46px; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 34px; min-height: 0; }
+  section { background: #f6f8fb; border-radius: 0 0 16px 16px; padding: 30px 34px; border-top: 10px solid #0b3d91; }
+  section.accent { border-top-color: #d6332d; background: #fdf4f3; }
+  h2 { font-size: 40px; margin: 0 0 16px; color: #0b3d91; }
+  section.accent h2 { color: #b3261e; }
+  p, li { font-size: 28px; line-height: 1.42; margin: 0 0 12px; }
+  ul, ol { margin: 0; padding-left: 34px; }
+  .big { font-size: 64px; font-weight: 700; color: #0b3d91; line-height: 1; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 14px 0 6px; }
+  .stat { background: #fff; border-radius: 12px; padding: 18px 20px; border: 2px solid #dde3ec; }
+  .stat .lab { font-size: 23px; color: #555; margin-top: 8px; }
+  img.fig { width: 100%; border-radius: 10px; border: 2px solid #e3e6ea; background: #fff; margin: 8px 0 10px; }
+  .cap { font-size: 22px; color: #666; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 25px; margin: 8px 0; }
+  th, td { padding: 9px 10px; border-bottom: 2px solid #dde3ec; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #555; font-weight: 600; }
+  tr.hl td { font-weight: 700; color: #0b3d91; }
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 14px; }
+  .phase { background: #fff; border: 2px solid #0b3d91; border-radius: 12px; padding: 12px; font-size: 23px; text-align: center; font-weight: 600; color: #0b3d91; }
+  footer { display: flex; justify-content: space-between; font-size: 24px; color: #555; border-top: 3px solid #dde3ec; padding-top: 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Developing a Regime Aware Machine Learning System for Large Capitalization Stock Ranking and Portfolio Decisions</h1>
+      <div class="who"><b>Wong Shi Hong</b> (TP071359) · B.Sc. (Hons) Computer Science Specialism in Data Analytics<br>
+        Supervisor: <b>Ts. Mohammad Namazee Bin Mohd Nizam</b> · Second marker: <b>Ms. Hairul Aysa Binti Abdul Halim Sithiq</b></div>
+    </div>
+    <img src="assets/apu_logo.jpeg" alt="Asia Pacific University of Technology and Innovation">
+  </header>
+
+  <div class="cols">
+    <div class="col">
+      <section>
+        <h2>Introduction</h2>
+        <p>Self-directed investors can screen hundreds of large US companies every month, but have no fair, repeatable way to check whether a stock-picking rule would really have worked before money is committed.</p>
+      </section>
+      <section>
+        <h2>Problem statement</h2>
+        <p>Published return signals fade, machine-learning gains are weakest among the largest stocks, and backtests are easily flattered by survivorship bias, look-ahead and untested variations.</p>
+      </section>
+      <section>
+        <h2>Aim and objectives</h2>
+        <p>Develop and evaluate a regime-aware ML system that ranks S&amp;P 500 stocks monthly, controls exposure and reports its reliability.</p>
+        <ol>
+          <li>Build a point-in-time dataset with a look-ahead test.</li>
+          <li>Compare a heuristic, Elastic Net and LambdaMART (RQ1).</li>
+          <li>Test regime-controlled exposure (RQ2).</li>
+          <li>Test reliability indicators; deliver a dashboard (RQ3).</li>
+        </ol>
+      </section>
+      <section>
+        <h2>Methodology: CRISP-DM</h2>
+        <div class="phases">
+          <div class="phase">Business understanding</div><div class="phase">Data understanding</div><div class="phase">Data preparation</div>
+          <div class="phase">Modelling</div><div class="phase">Evaluation</div><div class="phase">Deployment</div>
+        </div>
+        <p>Every test and pass mark was written down and committed before it ran; all 64 strategy variants are counted.</p>
+      </section>
+      <section>
+        <h2>More return, more risk</h2>
+        <img class="fig" src="assets/fig5_03_growth_and_drawdown.png" alt="Growth of $10,000 and drawdowns">
+        <p class="cap">$10,000 became $39,354 with the model and $31,905 with the index, but the model fell 36.5% in the 2020 crash.</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section>
+        <h2>Data and pre-processing</h2>
+        <p>Licensed LSEG data: the real S&amp;P 500 membership at every month-end, including companies that later failed, with prices, dividends, statements as first reported and analyst forecasts.</p>
+        <div class="stats">
+          <div class="stat"><div class="big">65,443</div><div class="lab">stock-months, Dec 2015 – Sep 2026</div></div>
+          <div class="stat"><div class="big">38</div><div class="lab">price, fundamental and analyst features</div></div>
+        </div>
+        <img class="fig" src="assets/diagram_preprocessing_pipeline.png" alt="Pre-processing pipeline">
+        <p class="cap">Pre-processing pipeline with its checks (index rebuild correlation 0.998).</p>
+      </section>
+      <section>
+        <h2>Models</h2>
+        <p>Momentum-risk heuristic, Elastic Net (Ridge substitute), XGBoost LambdaMART, Random Forest, XGBoost, MLP and an ensemble averaging five rankings. Refitted every January on past data only and tested on 92 unseen months, buying the top 10 with 0.1% trading costs.</p>
+      </section>
+      <section>
+        <h2>Dashboard and deployment</h2>
+        <img class="fig" src="assets/tab02.png" alt="Dashboard: this month's picks">
+        <p class="cap">Monthly picks with reasons (surrogate and SHAP), confidence, portfolio risk and provenance; an Alpaca paper-trading pipeline runs the same model on new data.</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section>
+        <h2>Results (Feb 2019 – Sep 2026)</h2>
+        <table>
+          <tr><th>Strategy</th><th>Growth/yr</th><th>Worst fall</th><th>Sharpe</th></tr>
+          <tr><td>S&amp;P 500 Total Return</td><td>16.3%</td><td>−23.8%</td><td>0.82</td></tr>
+          <tr class="hl"><td>Ensemble model</td><td>19.6%</td><td>−36.5%</td><td>0.62</td></tr>
+          <tr><td>Recent winners (no ML)</td><td>23.9%</td><td>−35.4%</td><td>0.75</td></tr>
+          <tr><td>Index + market-weather rule</td><td>—</td><td>−20.2%</td><td>0.81</td></tr>
+        </table>
+        <img class="fig" src="assets/fig5_05_risk_reward_map.png" alt="Risk against reward map">
+        <p class="cap">No strategy sits clearly above the index line: more return came with more risk.</p>
+      </section>
+      <section>
+        <h2>Why the model did not win</h2>
+        <p>The ensemble moved <b>1.6×</b> as much as the market. After allowing for that, its extra return was −2.2% a year (t = −0.4). No model ranked stocks better than chance (best rank IC t = 0.75), and the reliability indicators carried no information. An untouched 2006–2015 confirmation repeated every conclusion.</p>
+      </section>
+      <section class="accent">
+        <h2>Conclusion</h2>
+        <p>The objectives were met; the hypotheses were not supported. The contribution is a reproducible, leakage-tested evaluation framework that shows, before money is risked, whether a rule truly works. The honest system output is "no strong recommendation".</p>
+        <p><b>SDG 9, Target 9.5:</b> research and technological capability through open, reproducible methods.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer><span>Research display, not investment advice.</span><span>Asia Pacific University of Technology &amp; Innovation · Final Year Project 2026</span></footer>
+</div>
+</body>
+</html>

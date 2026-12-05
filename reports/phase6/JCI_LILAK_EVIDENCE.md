@@ -1,0 +1,12 @@
+# Bounded source-key and transition evidence
+
+
+The old named Johnson Controls source row maps to `JCI.N^I16`, **not** the price history also associated with Tyco/current `JCI.N`. The 2015 primary filing establishes old issuer 53669/common stock. The [closing 8-K](https://www.sec.gov/Archives/edgar/data/53669/000110465916143072/a16-17944_18k.htm) independently establishes legal merger at 23:59 New York time on September 2, 2016, old-common delisting and new-company JCI trading September 6. The source leaver date isSeptember 6; predecessor prices endSeptember 2. These corroborate the bounded old-key route, not a continuous successor price series.
+
+The old source intention now selects **8 historical feature rows rather than 128**, removing 35 recent test candidates that belonged to the different raw-key scope. A new limited financial association uses only old CIK 53669 through the half-open endSeptember 6,2016. Parsing cached company facts under unchanged annual rules yields 95 observations. This is not a full-history JCI issuer-chain approval. The closing filing was publishedSeptember 6; its later corroboration is retrospective audit evidence, not an earlier trading signal. The pre-merger financial join is supported separately by the 2015 filing.
+
+## LiLAC resolution and a new action contradiction
+
+The named Class C tracking-stock source row maps to `LILAK.OQ^A18`, restoring **12 historical feature rows** omitted by raw filtering. Exact old prices run throughDecember 29, 2017; standalone `LILAK.OQ` prices beginJanuary 2, 2018. [Liberty Global's primary annual filing](https://www.sec.gov/Archives/edgar/data/1570585/000157058518000065/lg201710-k.htm) confirms the December 29 split-off; the [plan filing](https://www.sec.gov/Archives/edgar/data/1570585/000157058518000257/a2017lg11-k.htm) confirms corresponding-class shares.
+
+The vendor Class C action row describes **Class A** consideration and usesJanuary 2, whereas primary evidence gives a corresponding-Class C distribution afterDecember 29 close. This is a preserved contradiction, not silently corrected executable terms. Whole-Liberty-Global annual ratios remain unapproved for a LiLAC tracking claim. No whole-issuer substitution or new conversion was enabled. `LILA.OQ^A18` has event/reference evidence but is absent from the reconciled price panel; it remains quarantined with no successor replacement. The twelve recovered Class C months end 2017 and do not increase recent Nasdaq breadth.

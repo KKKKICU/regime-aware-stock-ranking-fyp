@@ -1,0 +1,38 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Immutable local vendor workbooks/staging; hashes and import commands are tracked.
+data/lseg/snapshots/*/raw/
+data/lseg/snapshots/*/staging.sqlite
+
+# Independently probed provider responses stay local; audit reports retain hashes.
+artifacts/independent_audit/providers/
+
+# Benchmark-eval cache: per-stock features/returns derived from licensed LSEG prices
+reports/benchmark_eval/*/dataset.parquet
+
+# Public series cached locally (Yahoo/FRED terms); manifest.json with hashes is tracked
+data/external/*.csv
+reports/regime_strategy/*/daily.csv
+reports/signal_comparison/*/*.parquet
+
+# Tidy tables parsed from the licensed Phase A/B/D LSEG workbooks, and the model panel built from them
+data/lseg/phase_abd/
+# Same for the Phase C (2006-2015) workbooks and tables
+data/lseg/phase_c/
+data/lseg/phase_c_extra/
+reports/ml_comparison/*/*.parquet
+
+# Office lock files
+~$*
+reports/fyp_final/*/*.parquet
+
+# Live paper trading: broker keys, parsed live LSEG tables, per-stock live scores
+.env
+data/lseg/live/
+reports/fyp_final/live/*/*.parquet
+
+# brainstorming mockups
+.superpowers/

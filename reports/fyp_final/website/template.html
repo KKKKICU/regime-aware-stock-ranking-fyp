@@ -1,0 +1,1093 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Can a Model Beat the S&amp;P 500?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="A final-year project, in one page: a machine-learning stock ranker for the S&amp;P 500, its returns, its risks and its costs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<style>
+/* Layout: "night trading floor". One column on a night-blue ground with soft glows; the opening race fills the
+   first screen after a short intro; every later section is a still layout of glass panels (number cards, charts,
+   tables, the cost calculator). Dark only, by design. */
+:root {
+  --bg: #070B16; --bg-solid: #0A1122; --glass: rgba(255,255,255,0.045); --glass-hi: rgba(255,255,255,0.075);
+  --edge: rgba(143,216,255,0.16); --edge-hi: rgba(143,216,255,0.42); --line: rgba(255,255,255,0.08);
+  --grid: rgba(143,216,255,0.10); --axis: rgba(143,216,255,0.24);
+  --ink: #EEF3FF; --ink2: #B8C5DC; --muted: #8C9CB8; --accent: #7FD3FF; --accent2: #6EF2C4;
+  --good: #5BE3A6; --bad: #FF7A7A; --warn: #FFC24D;
+  --s-spx: #FFFFFF; --s-ensemble: #4EA3FF; --s-mom: #FFC24D; --s-e10: #3EE0B0; --s-e11: #FF8A5C;
+  --s-spx_r1: #FF7AB8; --s-e7: #5F6F8A; --s-ew: #5F6F8A; --s-rf: #5F6F8A; --other: #5F6F8A;
+  --serif: "Source Serif 4", "Source Serif Pro", Georgia, serif;
+  --sans: "Source Sans 3", "Source Sans Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --col: 1120px; --radius: 16px; --top: calc(env(safe-area-inset-top, 0px) + 68px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 60px); }
+body { background:
+    radial-gradient(1100px 640px at 88% -6%, rgba(36,98,184,0.50), transparent 62%),
+    radial-gradient(900px 700px at -14% 30%, rgba(22,74,150,0.26), transparent 62%),
+    radial-gradient(900px 700px at 110% 62%, rgba(40,150,170,0.14), transparent 62%),
+    var(--bg);
+  color: var(--ink2); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(127,211,255,0.32); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+b, strong { color: var(--ink); font-weight: 600; }
+.wrap { max-width: var(--col); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.num { font-variant-numeric: tabular-nums; }
+.glass { background: linear-gradient(180deg, var(--glass-hi), var(--glass)); border: 1px solid var(--edge);
+         border-radius: var(--radius); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* top bar */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: rgba(7,11,22,0.74);
+       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; gap: 24px; height: 52px; }
+.brand { font: 600 15px/1 var(--serif); color: var(--ink); white-space: nowrap; text-decoration: none; }
+.nav { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; padding: 15px 0 13px;
+         border-bottom: 2px solid transparent; transition: color .2s; }
+.nav a:hover { color: var(--ink); }
+.nav a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+/* type */
+h1, h2, h3 { font-family: var(--serif); color: var(--ink); text-wrap: balance; margin: 0; font-weight: 600; }
+h1 { font-size: clamp(2.1rem, 1.4rem + 2.5vw, 3.5rem); line-height: 1.05; letter-spacing: -0.02em; max-width: 26ch;
+     background: linear-gradient(95deg, #FFFFFF 0%, #CDEBFF 48%, #8FF5D2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h2 { font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.6rem); line-height: 1.1; letter-spacing: -0.016em; max-width: 24ch; }
+h3 { font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.005em; }
+p { margin: 0; max-width: 66ch; }
+.lede { font-family: var(--serif); font-size: clamp(1.15rem, 1rem + 0.55vw, 1.42rem); line-height: 1.5; color: var(--ink2); max-width: 58ch; }
+.small { font-size: 14px; color: var(--muted); line-height: 1.5; }
+.label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.term { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 8px currentColor; }
+
+/* sections */
+section { padding-block: clamp(64px, 8vw, 112px); position: relative; }
+section + section::before { content: ""; position: absolute; top: 0; left: 50%; width: min(var(--col), 100%); transform: translateX(-50%);
+                            height: 1px; background: linear-gradient(90deg, transparent, var(--edge), transparent); }
+section > .wrap { display: grid; gap: 30px; }
+.head { display: grid; gap: 14px; }
+
+/* hero + race */
+.hero { padding-block: clamp(28px, 3.5vw, 48px) clamp(56px, 7vw, 96px); }
+.hero > .wrap { gap: 20px; }
+.hero .lede { max-width: 72ch; font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--accent); font-weight: 600; }
+.meta span + span { color: var(--muted); font-weight: 500; }
+.race { padding: clamp(14px, 2.4vw, 24px); display: grid; gap: 12px; }
+.race-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+.counters { display: flex; flex-wrap: wrap; gap: 10px; }
+.counter { display: grid; gap: 2px; text-align: left; min-width: 150px; padding: 10px 14px; border-radius: 12px; cursor: pointer;
+           background: rgba(255,255,255,0.035); border: 1px solid var(--line); color: inherit; font: inherit; transition: border-color .25s, background .25s, opacity .25s; }
+.counter .who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); }
+.counter .v { font: 700 clamp(1.4rem, 1.1rem + 1vw, 1.9rem)/1.1 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.counter[data-k="ensemble"] .v { color: #8CC4FF; text-shadow: 0 0 18px rgba(78,163,255,0.65); }
+.counter[data-k="mom"] .v { color: #FFD27A; text-shadow: 0 0 18px rgba(255,194,77,0.55); }
+.counter[data-k="spx"] .v { text-shadow: 0 0 16px rgba(255,255,255,0.35); }
+.counter[aria-pressed="true"] { border-color: var(--edge-hi); background: rgba(127,211,255,0.09); }
+.counters.spot .counter[aria-pressed="false"] { opacity: 0.45; }
+.race-date { font: 600 15px/1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+.race-date b { color: var(--ink); }
+.race .chart { height: clamp(220px, min(30vw, 38vh), 340px); }
+.race-note { min-height: 1.5em; font-size: 14.5px; color: var(--ink2); }
+.race-note .hot { color: var(--warn); font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.tile { padding: 16px 18px 14px; display: grid; gap: 9px; align-content: start; }
+.tile .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tile .who { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink2); }
+.tile .v { font: 700 1.5rem/1.1 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
+.tile .row.second .v { font-size: 1.15rem; color: var(--ink2); font-weight: 500; }
+.tile .foot { font-size: 13px; color: var(--muted); line-height: 1.45; border-top: 1px solid var(--line); padding-top: 9px; }
+
+/* how it works */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+.step { padding: 18px; display: grid; gap: 8px; align-content: start; transition: border-color .5s, box-shadow .5s; }
+.step .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px/1 var(--sans);
+           color: var(--bg); background: var(--accent); font-variant-numeric: tabular-nums; transition: box-shadow .5s, transform .5s; }
+.step h3 { font-size: 1.08rem; }
+.step p { font-size: 15px; line-height: 1.55; }
+.lit .n { box-shadow: 0 0 0 6px rgba(127,211,255,0.14), 0 0 22px rgba(127,211,255,0.7); transform: scale(1.06); }
+.lit { border-color: var(--edge-hi); }
+
+/* return and risk, why it didn't win: still layouts */
+.cap-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+.cap-row h3 { font-size: 1.05rem; font-family: var(--sans); }
+.points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.point { padding: 18px 20px 20px; display: grid; gap: 8px; align-content: start; box-shadow: inset 0 2px 0 var(--pc, var(--edge)); }
+.point .k { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink2); }
+.point .v { font: 700 2rem/1.1 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; text-shadow: 0 0 20px rgba(127,211,255,0.3); }
+.point .v small { font-size: 0.95rem; font-weight: 500; color: var(--muted); text-shadow: none; margin-left: 4px; }
+.point p { font-size: 14.5px; line-height: 1.55; }
+.duo { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: center;
+       padding: clamp(16px, 2.6vw, 26px); }
+.chart.map { height: clamp(300px, 32vw, 400px); }
+.duo .copy { display: grid; gap: 12px; }
+.duo .copy p { font-size: 16px; }
+.why-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; }
+.beta { padding: clamp(18px, 2.6vw, 26px); display: grid; gap: 12px; align-content: start; }
+.beta .big { font: 600 clamp(2.8rem, 2rem + 2.4vw, 4rem)/1 var(--serif); color: var(--ink); letter-spacing: -0.02em;
+             font-variant-numeric: tabular-nums; text-shadow: 0 0 26px rgba(127,211,255,0.45); }
+.beta p { font-size: 15.5px; }
+.why-bars { padding: clamp(16px, 2.4vw, 22px); display: flex; flex-direction: column; gap: 10px; }
+.why-bars .chart { flex: 1; min-height: 280px; }
+.ideas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.idea { padding: 18px; display: grid; grid-template-rows: auto 1fr auto auto; gap: 10px; transition: border-color .25s, box-shadow .25s; }
+.idea:hover, .idea:focus-visible { border-color: var(--edge-hi); box-shadow: 0 0 0 1px var(--edge-hi), 0 14px 34px rgba(0,0,0,0.35); outline: none; }
+.idea h3 { font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+.idea p { font-size: 14.5px; line-height: 1.55; }
+.idea dl { margin: 0; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 10px; }
+.idea dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.idea dt { color: var(--muted); }
+.idea dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.verdict { font-size: 13.5px; font-weight: 600; color: var(--ink2); }
+.verdict.good { color: var(--good); }
+
+/* explore + controls */
+.explore { padding: clamp(16px, 2.6vw, 26px); display: grid; gap: 18px; margin-top: 8px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.tog { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: transparent;
+       color: var(--muted); font: 500 14px/1 var(--sans); padding: 8px 12px; border-radius: 999px; cursor: pointer; transition: all .2s; }
+.tog .sw { opacity: 0.3; box-shadow: none; }
+.tog[aria-pressed="true"] { color: var(--ink); background: rgba(127,211,255,0.08); border-color: var(--edge-hi); }
+.tog[aria-pressed="true"] .sw { opacity: 1; box-shadow: 0 0 8px currentColor; }
+.tog:hover { color: var(--ink); }
+.amount { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.amount output { font: 600 16px/1 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; min-width: 6ch; }
+input[type="range"] { accent-color: var(--accent); width: min(240px, 60vw); }
+.readout { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.readout .it { display: grid; gap: 2px; }
+.readout .it .who { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+.readout .it .v { font: 600 1.35rem/1.15 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
+.figure { display: grid; gap: 12px; }
+.cap { font-size: 14px; color: var(--muted); max-width: 70ch; }
+
+/* charts */
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-family: var(--sans); }
+.ln { transition: opacity .3s, stroke-width .3s; }
+.bar-r { transform-box: fill-box; transform-origin: 0 50%; transition: opacity .35s; }
+.grow .bar-r { animation: grow 0.9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.tip { position: absolute; pointer-events: none; background: rgba(10,17,34,0.94); border: 1px solid var(--edge-hi); border-radius: 10px;
+       padding: 8px 10px; font-size: 13px; color: var(--ink2); min-width: 170px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); z-index: 3; }
+.tip .t { color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; align-items: center; line-height: 1.6; }
+.tip .r span:first-child { display: inline-flex; gap: 7px; align-items: center; }
+.tip .r b { font-variant-numeric: tabular-nums; }
+
+/* tables */
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+tbody tr { transition: background .2s; }
+tbody tr:hover { background: rgba(127,211,255,0.06); }
+tbody tr:hover .tk { text-shadow: 0 0 12px rgba(127,211,255,0.8); }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .tk { font-weight: 700; color: var(--ink); letter-spacing: 0.02em; transition: text-shadow .2s; }
+td .co { display: block; font-size: 13px; color: var(--muted); }
+td.why { min-width: 240px; color: var(--ink2); }
+td.against { min-width: 180px; color: var(--muted); }
+tfoot td { color: var(--ink); font-weight: 600; background: rgba(255,255,255,0.03); }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 15px; }
+details[open] summary { margin-bottom: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--edge); background: var(--glass);
+        border-radius: 999px; padding: 6px 13px; font-size: 13.5px; color: var(--ink2); }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; flex: none; }
+.chip.wait i { background: var(--warn); box-shadow: 0 0 10px var(--warn); animation: pulse 2.2s ease-in-out infinite; }
+.chip.on i { background: var(--good); box-shadow: 0 0 10px var(--good); }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* costs */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.fact { padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
+.fact .v { font: 700 1.6rem/1.15 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(127,211,255,0.35); }
+.fact p { font-size: 14.5px; }
+.calc { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 28px; padding: clamp(18px, 3vw, 28px); }
+.fields { display: grid; gap: 18px; align-content: start; }
+.field { display: grid; gap: 7px; }
+.field label, .field legend { font-size: 14px; font-weight: 600; color: var(--ink); }
+.field .hint { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.money { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: 10px; background: rgba(0,0,0,0.25); }
+.money span { padding: 0 0 0 12px; color: var(--muted); }
+.money input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 600 17px/1 var(--sans);
+               padding: 11px 12px 11px 6px; font-variant-numeric: tabular-nums; }
+.money input:focus { outline: none; }
+.money:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.opt { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--ink2); cursor: pointer; line-height: 1.4; }
+.opt input { accent-color: var(--accent); margin-top: 3px; }
+.results { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.kv .k { font-size: 13px; color: var(--muted); }
+.kv .v { font: 700 1.45rem/1.2 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
+.kv .s { font-size: 13px; color: var(--muted); }
+.status { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--ink2); border-top: 1px solid var(--line); padding-top: 14px; }
+.status i { width: 10px; height: 10px; border-radius: 50%; flex: none; margin-top: 6px; box-shadow: 0 0 10px currentColor; }
+
+/* fair test */
+.checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.check { padding: 16px 18px; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px 10px; align-content: start; transition: border-color .5s; }
+.check .ok { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--edge-hi); position: relative; transition: background .4s, box-shadow .4s, border-color .4s; }
+.check .ok::after { content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px; border: solid var(--accent2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.check.lit .ok { background: rgba(110,242,196,0.14); border-color: var(--accent2); box-shadow: 0 0 16px rgba(110,242,196,0.6); }
+.check.lit { border-color: rgba(110,242,196,0.35); }
+.check h3 { font-size: 1.02rem; font-family: var(--sans); align-self: center; }
+.check p { grid-column: 2; font-size: 14.5px; line-height: 1.5; }
+.decade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; padding: clamp(18px, 3vw, 28px); }
+
+/* about */
+.about { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; }
+.about dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; font-size: 15px; padding: 20px 22px; }
+.about dt { color: var(--muted); }
+.about dd { margin: 0; color: var(--ink); }
+footer { padding-block: 28px 44px; border-top: 1px solid var(--line); }
+footer p { font-size: 13px; color: var(--muted); max-width: none; }
+
+
+/* intro: a short loading screen; the index's own path draws across, then the page and the race begin */
+html.intro-on { overflow: hidden; }
+.intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+  background:
+    radial-gradient(900px 560px at 70% 10%, rgba(36,98,184,0.42), transparent 64%),
+    radial-gradient(800px 600px at 10% 90%, rgba(40,150,170,0.16), transparent 62%),
+    var(--bg);
+  transition: opacity .6s cubic-bezier(.2,.7,.2,1), visibility 0s linear .6s; }
+.intro.out { opacity: 0; visibility: hidden; }
+.intro-in { width: min(640px, calc(100% - 40px)); display: grid; gap: 18px;
+  transition: transform .6s cubic-bezier(.2,.7,.2,1); animation: intro-in .8s cubic-bezier(.2,.7,.2,1) both; }
+.intro.out .intro-in { transform: translateY(-18px) scale(.985); }
+@keyframes intro-in { from { opacity: 0; transform: translateY(14px); } }
+.intro-kicker { margin: 0; font: 600 12.5px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.intro-title { margin: 0; font: 600 clamp(2.3rem, 1.4rem + 3.6vw, 4rem)/1.03 var(--serif); letter-spacing: -0.02em; text-wrap: balance;
+  background: linear-gradient(95deg, #FFFFFF 0%, #CDEBFF 48%, #8FF5D2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.intro-line { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; overflow: visible; margin-top: 10px; }
+.intro-line .trail { fill: none; stroke: rgba(143,216,255,0.10); stroke-width: 1.5; }
+.intro-line .draw { fill: none; stroke: url(#intro-grad); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(127,211,255,0.55)); }
+.intro-line .head { fill: #FFFFFF; filter: drop-shadow(0 0 8px rgba(143,245,210,0.95)); }
+.intro-foot { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--muted); }
+.intro-foot .num { color: var(--ink); font-weight: 600; }
+.intro-skip { position: absolute; right: max(20px, env(safe-area-inset-right, 0px)); bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  background: transparent; color: var(--ink2); border: 1px solid var(--edge); border-radius: 999px; padding: 8px 16px;
+  font: 500 14px/1 var(--sans); cursor: pointer; transition: border-color .2s, color .2s; }
+.intro-skip:hover { border-color: var(--edge-hi); color: var(--ink); }
+
+@media (max-width: 900px) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calc, .decade, .about { grid-template-columns: minmax(0, 1fr); }
+  .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duo, .why-top { grid-template-columns: minmax(0, 1fr); }
+  .ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .tiles, .steps, .checks, .facts, .points, .ideas { grid-template-columns: minmax(0, 1fr); }
+  .kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .counter { min-width: 0; flex: 1 1 100px; padding: 8px 10px; }
+  .brand { display: none; }
+  .tip { min-width: 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="intro" id="intro" role="status" aria-label="Loading the page">
+  <div class="intro-in">
+    <p class="intro-kicker" id="intro-kicker">Final-year project</p>
+    <p class="intro-title">Can a model beat the S&amp;P&nbsp;500?</p>
+    <svg class="intro-line" id="intro-line" viewBox="0 0 600 120" aria-hidden="true"></svg>
+    <div class="intro-foot"><span id="intro-status">Loading the results</span><span class="num" id="intro-pct">0%</span></div>
+  </div>
+  <button type="button" class="intro-skip" id="intro-skip">Skip intro</button>
+</div>
+<noscript><style>.intro { display: none; } html.intro-on { overflow: auto; }</style></noscript>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#answer">Can a model beat the S&amp;P 500?</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#answer">Answer</a>
+      <a href="#how">How it works</a>
+      <a href="#risk">Return and risk</a>
+      <a href="#portfolio">Portfolio</a>
+      <a href="#costs">Costs</a>
+      <a href="#why">Why it didn't win</a>
+      <a href="#fair">Fair test</a>
+      <a href="#about">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- 1 the answer: the race -->
+<section class="hero" id="answer">
+  <div class="wrap">
+    <div class="head" style="gap:12px">
+      <div class="meta"><span>Final-year project</span><span>S&amp;P 500, <span id="span-dates"></span></span><span>Research, not investment advice</span></div>
+      <h1>Can a machine-learning model pick better S&amp;P&nbsp;500 stocks?</h1>
+      <p class="lede" id="hero-lede"></p>
+    </div>
+    <div class="race glass">
+      <div class="race-top">
+        <div class="counters" id="counters" role="group" aria-label="Spotlight a strategy"></div>
+        <div class="race-date" id="race-date"></div>
+      </div>
+      <div class="chart" id="race" role="img" aria-label="Growth of $10,000 for the recent winners rule, our model and the S&amp;P 500, February 2019 to September 2026"></div>
+      <p class="race-note" id="race-note" aria-live="polite"></p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</section>
+
+<!-- 2 how it works (still) -->
+<section id="how">
+  <div class="wrap">
+    <div class="head">
+      <h2>How it works, once a month</h2>
+      <p>On the last trading day of each month the system does four things. Nothing it uses is from the future: it only sees
+        prices and company data published by that day, and it trades the next morning.</p>
+    </div>
+    <ol class="steps" id="steps">
+      <li class="step glass"><span class="n">1</span><h3>Look at about 500 companies</h3>
+        <p>Every company that was in the S&amp;P 500 on that date, including ones that were later removed or went bust.</p></li>
+      <li class="step glass"><span class="n">2</span><h3>Score each on 38 clues</h3>
+        <p>12 from price history (such as how much it rose over a year), 16 from company accounts and 10 from analysts' forecasts.</p></li>
+      <li class="step glass"><span class="n">3</span><h3>Five models vote</h3>
+        <p>A linear model, a random forest, boosted trees, a ranking model and a neural network each rank the companies. Their ranks are averaged.</p></li>
+      <li class="step glass"><span class="n">4</span><h3>Buy the top 10, hold a month</h3>
+        <p>Equal money in each of the 10 best-ranked companies, bought the next trading day and paying trading costs. Then repeat.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 3 return and risk (still) -->
+<section id="risk">
+  <div class="wrap">
+    <div class="head">
+      <h2>More return, but more risk</h2>
+      <p>Every number and line here is after trading costs.</p>
+    </div>
+    <div class="points" id="risk-points"></div>
+    <div class="explore glass" id="explore">
+      <div class="head" style="gap:6px"><h3>Compare the strategies</h3>
+        <p class="small">Choose an amount and which strategies to show. Hover over or tap a chart to read any month.</p></div>
+      <div class="controls">
+        <div class="toggles" id="toggles" role="group" aria-label="Strategies shown"></div>
+        <div class="amount"><label class="label" for="amt">Amount invested</label>
+          <input type="range" id="amt" min="1000" max="100000" step="1000" value="10000"><output id="amt-out" for="amt"></output></div>
+      </div>
+      <div class="figure">
+        <h3 id="growth-title" style="font-size:1.05rem;font-family:var(--sans)"></h3>
+        <div class="readout" id="readout"></div>
+        <div class="chart" id="growth" role="img" aria-label="Growth of the invested amount for each selected strategy"></div>
+      </div>
+      <div class="figure">
+        <h3 style="font-size:1.05rem;font-family:var(--sans)">How far it fell from its last high</h3>
+        <div class="chart" id="drawdown" role="img" aria-label="Fall from the previous high for each selected strategy"></div>
+      </div>
+      <details>
+        <summary>Show the numbers for every strategy</summary>
+        <div class="tbl"><table id="stats-table"></table></div>
+      </details>
+    </div>
+    <div class="duo glass">
+      <div class="figure"><div class="cap-row"><h3>Risk against reward, every strategy</h3></div>
+        <div class="chart map" id="risk-map" role="img" aria-label="Average yearly return against typical yearly swing for each strategy, with the index's line"></div></div>
+      <div class="copy" id="risk-map-copy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 portfolio (still) -->
+<section id="portfolio">
+  <div class="wrap">
+    <div class="head">
+      <h2>The portfolio this month</h2>
+      <p id="pf-intro"></p>
+      <div class="chips" id="pf-chips"></div>
+    </div>
+    <div class="tbl glass"><table id="pf-table"></table></div>
+    <p class="cap" id="pf-note"></p>
+  </div>
+</section>
+
+<!-- 5 costs (still) -->
+<section id="costs">
+  <div class="wrap">
+    <div class="head">
+      <h2>What it costs, and how much money you need</h2>
+      <p>Every trade costs something. Small portfolios feel this most, because a fixed fee per order is a bigger share of a small amount.</p>
+    </div>
+    <div class="facts" id="facts"></div>
+    <div class="calc glass">
+      <form class="fields" id="calc" novalidate>
+        <div class="field"><label for="cap">Money invested</label>
+          <div class="money"><span>$</span><input id="cap" inputmode="numeric" value="10,000" autocomplete="off"></div></div>
+        <div class="field"><label for="fee">Your broker's fee per order</label>
+          <div class="money"><span>$</span><input id="fee" inputmode="decimal" value="1.00" autocomplete="off"></div>
+          <span class="hint">Alpaca's paper account charges $0. Many brokers that sell US shares to Malaysian investors charge a fixed fee per order.</span></div>
+        <fieldset class="field"><legend>Each month</legend>
+          <label class="opt"><input type="radio" name="reb" value="swap" id="reb-swap" checked> Only sell the stocks that dropped out and buy the new ones</label>
+          <label class="opt"><input type="radio" name="reb" value="all" id="reb-all"> Also top every stock back up to 10%</label></fieldset>
+        <label class="opt" for="frac"><input type="checkbox" id="frac" checked> My broker sells fractions of a share</label>
+      </form>
+      <div class="results" aria-live="polite">
+        <div class="kv" id="kv"></div>
+        <div class="chart" id="feecurve" role="img" aria-label="Yearly broker fees as a share of the money invested"></div>
+        <div class="status" id="status"></div>
+      </div>
+    </div>
+    <p class="cap" id="cost-note"></p>
+  </div>
+</section>
+
+<!-- 6 why it didn't win (still) -->
+<section id="why">
+  <div class="wrap">
+    <div class="head">
+      <h2>Why it didn't win, and making it safer</h2>
+      <p>Each safer version was written down before it was tested, then run once.</p>
+    </div>
+    <div class="why-top">
+      <div class="beta glass" id="why-beta"></div>
+      <div class="why-bars glass">
+        <div class="cap-row"><h3>Reward per unit of risk</h3><span class="small">Sharpe ratio; dashed line is the S&amp;P 500</span></div>
+        <div class="chart" id="why-chart" role="img" aria-label="Sharpe ratio of each strategy compared with the index"></div>
+      </div>
+    </div>
+    <p class="small" style="margin:0">Four safer versions. Point at a card, or tab to it, to light up its bar above.</p>
+    <div class="ideas" id="why-ideas"></div>
+    <p class="cap" id="cards-cap"></p>
+  </div>
+</section>
+
+<!-- 7 fair test -->
+<section id="fair">
+  <div class="wrap">
+    <div class="head">
+      <h2>Was it a fair test?</h2>
+      <p>Many back-tests look great because of hidden shortcuts. These are the ones this project ruled out.</p>
+    </div>
+    <div class="checks" id="checks"></div>
+    <div class="decade glass" style="margin-top:12px">
+      <div class="head" style="align-content:start">
+        <h3 style="font-size:1.45rem">Then, once, a decade it had never seen</h3>
+        <p id="decade-text"></p>
+      </div>
+      <div class="chart" id="decade-bars" role="img" aria-label="Sharpe ratio in 2010 to 2015 for the index, our model, the random forest and the average stock"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 about -->
+<section id="about">
+  <div class="wrap">
+    <div class="about">
+      <div class="head" style="align-content:start">
+        <h2>About this project</h2>
+        <p>“Developing a Regime Aware Machine Learning System for Large Capitalization Stock Ranking and Portfolio Decisions”.
+          The full method, every result and every failed attempt are in the report. The interactive dashboard lets you explore each model,
+          each month's picks and the reasons behind them.</p>
+      </div>
+      <dl class="glass">
+        <dt>Student</dt><dd>Wong Shi Hong</dd>
+        <dt>Programme</dt><dd>BSc (Hons) Computer Science, Data Analytics</dd>
+        <dt>University</dt><dd>Asia Pacific University of Technology &amp; Innovation</dd>
+        <dt>Supervisor</dt><dd>Ts. Mohammad Namazee Bin Mohd Nizam</dd>
+        <dt>Data</dt><dd>LSEG (prices, accounts, analyst forecasts); Alpaca paper account (the live portfolio)</dd>
+        <dt>Report, dashboard, code</dt><dd>Links added at submission</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Research for a university project, not investment advice. Past results, especially from back-tests, do not predict future returns.
+      Returns are price returns in US dollars after 0.1% trading costs per trade, before tax. <span id="built"></span></p>
+  </div>
+</footer>
+
+<script>
+const D = /*__DATA__*/null;
+
+const NAMES = {
+  spx: "S&P 500 index", ensemble: "Our model", e10: "Our model, steadier weights", e11: "Our model, risk-matched",
+  mom: "Recent winners rule", spx_r1: "S&P 500 + market-weather rule", e7: "10 calmest stocks", ew: "Average S&P stock",
+  rf: "Random forest alone",
+};
+const SHORT = { spx: "S&P 500", ensemble: "Our model", e10: "Steadier weights", e11: "Risk-matched", mom: "Recent winners",
+  spx_r1: "Market-weather rule", e7: "Calmest stocks", ew: "Average stock", rf: "Random forest" };
+const TOGGLE_KEYS = ["spx", "ensemble", "mom", "e10", "e11", "spx_r1"];
+const RACE_KEYS = ["mom", "ensemble", "spx"];
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const col = (k) => css("--s-" + k) || css("--other");
+const minus = (s) => s.replace(/-/g, "−");
+const pct = (x, d = 0) => minus((100 * x).toFixed(d) + "%");
+const money = (x) => "$" + Math.round(x).toLocaleString("en-US");
+const money2 = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const sw = (k) => `<span class="sw" style="background:var(--s-${k});color:var(--s-${k})"></span>`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const FULLM = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const dt = (s) => new Date(s + "T00:00:00Z");
+const mon = (d) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const longDate = (d) => `${d.getUTCDate()} ${FULLM[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const S = D.stats, M = D.monthly;
+const START = dt(M.start);
+const DATES = [START, ...M.dates.map(dt)];
+const N = DATES.length;
+// point i > 0 is the close of a holding month that exits on the first session of the next month
+const held = (i) => new Date(Date.UTC(DATES[i].getUTCFullYear(), DATES[i].getUTCMonth() - 1, 1));
+const LAST = held(N - 1);
+const CRASH0 = DATES.findIndex((d) => +d >= Date.UTC(2020, 1, 1));
+const CRASH1 = DATES.findIndex((d) => +d >= Date.UTC(2020, 3, 1));
+
+function wealth(k, amt) { const w = [amt]; for (const r of M.ret[k]) w.push(w.at(-1) * (1 + r)); return w; }
+function drawdown(k) { const w = wealth(k, 1); let p = -Infinity; return w.map((v) => { p = Math.max(p, v); return v / p - 1; }); }
+function niceStep(lo, hi, n) {
+  const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || 10 * mag;
+}
+let uid = 0;
+const glowDefs = (id) => `<defs><filter id="${id}" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/>
+  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+const svgOpen = (w, h) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">`;
+
+/* line chart: glowing lines, optional crash band, partial drawing (race), crosshair tooltip, spotlight hook */
+function lineChart(host, o) {
+  const { keys, values } = o;
+  const W = Math.max(280, host.clientWidth), H = o.height || Math.max(200, host.clientHeight), narrow = W < 560;
+  const m = { l: narrow ? 44 : 58, r: o.endLabels && !narrow ? 150 : 14, t: 12, b: 28 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  let lo, hi;
+  if (o.range) ({ lo, hi } = o.range);
+  else {
+    const all = keys.flatMap((k) => values[k]);
+    lo = Math.min(...all); hi = Math.max(...all);
+    if (o.floorZero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
+  }
+  const step = niceStep(lo, hi, narrow ? 4 : 5);
+  lo = Math.floor(lo / step - 1e-9) * step; hi = Math.ceil(hi / step - 1e-9) * step;
+  const t0 = +DATES[0], t1 = +DATES.at(-1);
+  const x = (i) => m.l + ((+DATES[i] - t0) / (t1 - t0)) * iw;
+  const y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * ih;
+  const n = o.n || N, gid = "g" + (++uid);
+  let s = svgOpen(W, H) + glowDefs(gid);
+  if (o.band) s += `<rect x="${x(o.band[0])}" y="${m.t}" width="${x(o.band[1]) - x(o.band[0])}" height="${ih}" fill="${css("--bad")}" opacity="0.16"/>`;
+  for (let v = lo; v <= hi + step / 2; v += step) {
+    const vv = +v.toFixed(10);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(vv)}" y2="${y(vv)}" stroke="${css(vv === 0 && o.floorZero ? "--axis" : "--grid")}"/>`;
+    s += `<text x="${m.l - 8}" y="${y(vv) + 4}" text-anchor="end" font-size="12" fill="${css("--muted")}">${o.yfmt(vv)}</text>`;
+  }
+  for (let yr = DATES[0].getUTCFullYear() + 1; yr <= DATES.at(-1).getUTCFullYear(); yr += narrow ? 2 : 1) {
+    const xx = m.l + ((Date.UTC(yr, 0, 1) - t0) / (t1 - t0)) * iw;
+    s += `<text x="${xx}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${css("--muted")}">${yr}</text>`;
+  }
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${css("--axis")}"/>`;
+  const order = [...keys].sort((a, b) => (a === "spx" ? -1 : b === "spx" ? 1 : 0));
+  for (const k of order) {
+    const pts = values[k].slice(0, n).map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    const dim = o.emph && o.emph !== k;
+    s += `<path class="ln ln-${k}" d="M${pts.join("L")}" fill="none" stroke="${col(k)}" stroke-width="${o.emph === k ? 3.4 : 2}"
+      stroke-linejoin="round" stroke-linecap="round" filter="url(#${gid})" opacity="${dim ? 0.18 : 1}"/>`;
+    if (n < N || o.dots) s += `<circle class="ln ln-${k}" cx="${x(n - 1)}" cy="${y(values[k][n - 1])}" r="4.5" fill="${col(k)}" filter="url(#${gid})" opacity="${dim ? 0.18 : 1}"/>`;
+  }
+  if (o.endLabels && !narrow) {
+    const labs = keys.map((k) => ({ k, y: y(values[k][n - 1]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labs.length; i++) labs[i].y = Math.max(labs[i].y, labs[i - 1].y + 17);
+    for (const l of labs) s += `<text class="ln ln-${l.k}" x="${W - m.r + 10}" y="${l.y + 4}" font-size="13" fill="${css("--ink2")}" opacity="${o.emph && o.emph !== l.k ? 0.3 : 1}">${esc(SHORT[l.k])} <tspan fill="${css("--ink")}" font-weight="600">${o.tipfmt(values[l.k][n - 1])}</tspan></text>`;
+  }
+  if (o.note) s += `<text x="${x(o.note.i) + 8}" y="${m.t + 16}" font-size="12.5" font-weight="600" fill="${css("--bad")}">${esc(o.note.text)}</text>`;
+  const hover = o.hover !== false;
+  if (hover) {
+    s += `<g class="hv" visibility="hidden"><line class="vl" y1="${m.t}" y2="${H - m.b}" stroke="${css("--axis")}" stroke-dasharray="3 3"/>`;
+    for (const k of keys) s += `<circle class="d-${k}" r="4.5" fill="${col(k)}" stroke="${css("--bg")}" stroke-width="2"/>`;
+    s += `</g><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+  }
+  host.innerHTML = s + "</svg>" + (hover ? `<div class="tip" hidden></div>` : "");
+  if (!hover) return;
+  const svg = host.querySelector("svg"), g = svg.querySelector(".hv"), tip = host.querySelector(".tip");
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * W, py = ((ev.clientY - r.top) / r.height) * H;
+    const t = t0 + ((px - m.l) / iw) * (t1 - t0);
+    let i = 0, best = Infinity;
+    for (let j = 0; j < n; j++) { const d = Math.abs(+DATES[j] - t); if (d < best) { best = d; i = j; } }
+    const xx = x(i);
+    g.setAttribute("visibility", "visible");
+    g.querySelector(".vl").setAttribute("x1", xx); g.querySelector(".vl").setAttribute("x2", xx);
+    for (const k of keys) { const c = g.querySelector(".d-" + k); c.setAttribute("cx", xx); c.setAttribute("cy", y(values[k][i])); }
+    const rows = [...keys].sort((a, b) => values[b][i] - values[a][i])
+      .map((k) => `<div class="r"><span>${sw(k)}${esc(SHORT[k])}</span><b>${o.tipfmt(values[k][i])}</b></div>`).join("");
+    tip.innerHTML = `<div class="t">${i === 0 ? "Start, " + mon(DATES[0]) : "End of " + mon(held(i))}</div>${rows}`;
+    tip.hidden = false;
+    const sx = (xx / W) * r.width, tw = tip.offsetWidth;
+    tip.style.left = (sx + 16 + tw > r.width ? sx - tw - 16 : sx + 16) + "px";
+    tip.style.top = "8px";
+    if (o.onNear) {
+      let nk = null, nd = 28;
+      for (const k of keys) { const d = Math.abs(y(values[k][i]) - py); if (d < nd) { nd = d; nk = k; } }
+      o.onNear(nk);
+    }
+  };
+  const leave = () => { g.setAttribute("visibility", "hidden"); tip.hidden = true; if (o.onNear) o.onNear(null); };
+  svg.addEventListener("pointermove", move);
+  svg.addEventListener("pointerdown", move);
+  svg.addEventListener("pointerleave", leave);
+}
+function emphasise(host, k) {
+  host.querySelectorAll(".ln").forEach((el) => {
+    const mine = [...el.classList].some((c) => c === "ln-" + k);
+    el.setAttribute("opacity", !k || mine ? 1 : 0.14);
+    if (el.tagName === "path") el.setAttribute("stroke-width", k && mine ? 3.6 : 2);
+  });
+}
+
+/* horizontal bars with a reference line; emph dims the others; grow animates the bars */
+function barChart(host, { rows, ref, refLabel, fmt, max, emph, grow }) {
+  const W = Math.max(280, host.clientWidth), narrow = W < 560;
+  const lw = narrow ? 124 : 190, rw = 48, top = 26;
+  const avail = host.clientHeight > 120 ? host.clientHeight : 0;
+  const rowH = avail ? Math.min(54, Math.max(30, (avail - top - 8) / rows.length)) : 36;
+  const H = top + rows.length * rowH + 8, iw = W - lw - rw, gid = "g" + (++uid);
+  const x = (v) => lw + (v / max) * iw;
+  let s = svgOpen(W, H) + glowDefs(gid);
+  rows.forEach((r, i) => {
+    const cy = top + i * rowH + rowH / 2, bh = Math.min(18, rowH * 0.45), dim = emph && emph !== r.k && r.k !== "spx";
+    s += `<text x="${lw - 10}" y="${cy + 4}" text-anchor="end" font-size="${narrow ? 12.5 : 13.5}" opacity="${dim ? 0.45 : 1}"
+      fill="${css(emph === r.k ? "--ink" : "--ink2")}" font-weight="${emph === r.k ? 600 : 400}">${esc(narrow ? SHORT[r.k] : (r.label || NAMES[r.k]))}</text>`;
+    const w = Math.max(6, x(r.v) - lw);
+    s += `<path class="bar-r" style="animation-delay:${i * 70}ms" d="M${lw},${cy - bh / 2} h${w - 5} a5,5 0 0 1 5,5 v${bh - 10} a5,5 0 0 1 -5,5 h${-(w - 5)} Z"
+      fill="${col(r.k)}" opacity="${dim ? 0.22 : 1}" ${emph === r.k ? `filter="url(#${gid})"` : ""}><title>${esc(NAMES[r.k])}: ${fmt(r.v)}</title></path>`;
+    s += `<text x="${x(r.v) + 8}" y="${cy + 4}" font-size="13.5" font-weight="600" fill="${css("--ink")}" opacity="${dim ? 0.45 : 1}">${fmt(r.v)}</text>`;
+  });
+  if (ref != null) {
+    s += `<line x1="${x(ref)}" x2="${x(ref)}" y1="${top - 6}" y2="${H - 4}" stroke="${css("--ink2")}" stroke-dasharray="4 3"/>`;
+    s += `<text x="${x(ref)}" y="${top - 10}" text-anchor="middle" font-size="12" fill="${css("--muted")}">${esc(refLabel)}</text>`;
+  }
+  host.innerHTML = s + "</svg>";
+  host.classList.toggle("grow", !!grow && !REDUCED);
+}
+
+/* risk against reward map */
+function scatter(host, emphKeys) {
+  const keys = ["spx", "ensemble", "e10", "e11", "mom", "spx_r1", "e7", "ew"];
+  const W = Math.max(280, host.clientWidth), H = Math.max(240, host.clientHeight || 360), narrow = W < 480;
+  const m = { l: 46, r: 16, t: 14, b: 42 }, iw = W - m.l - m.r, ih = H - m.t - m.b, gid = "g" + (++uid);
+  const cash = 12 * M.cash.reduce((a, b) => a + b, 0) / M.cash.length;
+  const xmax = 0.36, ymax = 0.30;
+  const x = (v) => m.l + (v / xmax) * iw, y = (v) => m.t + (1 - v / ymax) * ih;
+  let s = svgOpen(W, H) + glowDefs(gid);
+  for (const t of [0, 0.1, 0.2, 0.3]) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css(t === 0 ? "--axis" : "--grid")}"/>`;
+    s += `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="${css("--muted")}">${pct(t)}</text>`;
+    s += `<text x="${x(t)}" y="${H - 22}" text-anchor="middle" font-size="12" fill="${css("--muted")}">${pct(t)}</text>`;
+  }
+  s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle" font-size="12.5" fill="${css("--ink2")}">Typical yearly swing (risk)</text>`;
+  const slope = S.spx.sharpe, xc = Math.min(xmax, (ymax - cash) / slope), yc = cash + slope * xc;
+  s += `<path d="M${x(0)},${y(cash)} L${x(xc)},${y(yc)} L${x(0)},${y(ymax)} Z" fill="${css("--accent")}" opacity="0.08"/>`;
+  s += `<line x1="${x(0)}" y1="${y(cash)}" x2="${x(xc)}" y2="${y(yc)}" stroke="${css("--ink2")}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<text x="${m.l + 6}" y="${m.t + 12}" font-size="12.5" fill="${css("--ink2")}">${narrow ? "Return a year" : "Average return per year"}</text>`;
+  if (!narrow) {
+    s += `<text x="${x(0.012)}" y="${y(ymax) + 34}" font-size="12" fill="${css("--muted")}">Above the line: better than the index</text>`;
+    s += `<text x="${x(0.012)}" y="${y(ymax) + 50}" font-size="12" fill="${css("--muted")}">per unit of risk</text>`;
+  }
+  const pos = { spx: [10, 4, "start"], ensemble: [0, 22, "middle"], e10: [-10, -8, "end"], e11: [10, 4, "start"], mom: [-10, -9, "end"],
+    spx_r1: [-10, -6, "end"], e7: [10, 4, "start"], ew: [10, 14, "start"] };
+  for (const k of ["e7", "ew", "spx_r1", "e11", "e10", "mom", "ensemble", "spx"]) {
+    const cx = x(S[k].vol), cy = y(S[k].avg), key = !emphKeys || emphKeys.includes(k);
+    s += `<circle cx="${cx}" cy="${cy}" r="${key ? 7 : 5}" fill="${col(k)}" opacity="${key ? 1 : 0.35}" ${key ? `filter="url(#${gid})"` : ""}>
+      <title>${esc(NAMES[k])}: ${pct(S[k].vol)} swing, ${pct(S[k].avg, 1)} average return a year, Sharpe ${S[k].sharpe.toFixed(2)}</title></circle>`;
+    if (!narrow || ["spx", "ensemble", "mom"].includes(k)) {
+      const [dx, dy, a] = pos[k];
+      s += `<text x="${cx + dx}" y="${cy + dy}" text-anchor="${a}" font-size="12.5" opacity="${key ? 1 : 0.55}" fill="${css(key ? "--ink" : "--muted")}">${esc(SHORT[k])}</text>`;
+    }
+  }
+  host.innerHTML = s + "</svg>";
+}
+
+/* ---------------- 1. the race ---------------- */
+const race = { i: REDUCED ? N : 1, done: REDUCED, spot: null };
+const RW = Object.fromEntries(RACE_KEYS.map((k) => [k, wealth(k, 1e4)]));
+const RRANGE = { lo: Math.min(...Object.values(RW).flat()), hi: Math.max(...Object.values(RW).flat()) };
+function hero() {
+  const e = S.ensemble, x = S.spx;
+  $("#span-dates").textContent = `${mon(DATES[0])} to ${mon(LAST)}`;
+  $("#hero-lede").innerHTML = `It made more money than the index, but only by taking <b>much bigger swings</b>. Measured per unit of risk,
+    it did not beat the index. Neither did any of the ${D.n_tried} versions tried.`;
+  $("#counters").innerHTML = RACE_KEYS.map((k) => `<button type="button" class="counter" data-k="${k}" aria-pressed="false">
+    <span class="who">${sw(k)}${esc(SHORT[k])}</span><span class="v" id="c-${k}">$10,000</span></button>`).join("");
+  const tile = (lab, term, a, b, foot) => `<div class="tile glass"><div class="label">${lab}<span class="term">${term}</span></div>
+    <div class="row"><span class="who">${sw("ensemble")}Our model</span><span class="v">${a}</span></div>
+    <div class="row second"><span class="who">${sw("spx")}S&amp;P 500</span><span class="v">${b}</span></div>
+    <div class="foot">${foot}</div></div>`;
+  $("#tiles").innerHTML =
+    tile("Growth per year", "After trading costs", pct(e.cagr, 1), pct(x.cagr, 1), `$10,000 became ${money(1e4 * e.multiple)} against ${money(1e4 * x.multiple)}.`) +
+    tile("Worst fall from a high point", "Maximum drawdown", pct(e.maxdd, 1), pct(x.maxdd, 1), "Both worst falls came in the March 2020 crash.") +
+    tile("Reward per unit of risk", "Sharpe ratio; higher is better", e.sharpe.toFixed(2), x.sharpe.toFixed(2),
+      `Its swings were ${(e.vol / x.vol).toFixed(1)}× as large, which ate the extra return.`);
+  const cs = $("#counters");
+  const pick = (k) => setSpot(race.spot === k ? null : k);
+  cs.addEventListener("click", (ev) => { const b = ev.target.closest(".counter"); if (b && race.done) pick(b.dataset.k); });
+  cs.addEventListener("pointerover", (ev) => { const b = ev.target.closest(".counter"); if (b && race.done && ev.pointerType === "mouse") setSpot(b.dataset.k); });
+  cs.addEventListener("pointerleave", (ev) => { if (race.done && ev.pointerType === "mouse") setSpot(null); });
+  drawRace();
+  if (REDUCED) finishRace();
+}
+function startRace() { if (!race.done && !race.started) { race.started = true; requestAnimationFrame(runRace); } }
+function setSpot(k) {
+  race.spot = k;
+  document.querySelectorAll(".counter").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k));
+  $("#counters").classList.toggle("spot", !!k);
+  emphasise($("#race"), k);
+  $("#race-note").innerHTML = k
+    ? `<b>${esc(NAMES[k])}:</b> grew ${pct(S[k].cagr, 1)} a year, worst fall ${pct(S[k].maxdd, 1)}, reward per unit of risk ${S[k].sharpe.toFixed(2)}.`
+    : "Hover over or tap a strategy to spotlight it.";
+}
+function drawRace() {
+  const n = Math.min(race.i, N);
+  lineChart($("#race"), { keys: RACE_KEYS, values: RW, n, range: RRANGE, endLabels: false, hover: race.done,
+    yfmt: (v) => "$" + (v / 1000).toLocaleString("en-US") + "k", tipfmt: money,
+    band: n > CRASH0 ? [CRASH0, Math.min(n - 1, CRASH1)] : null,
+    onNear: (k) => { if (race.done) setSpot(k); } });
+  for (const k of RACE_KEYS) $("#c-" + k).textContent = money(RW[k][n - 1]);
+  $("#race-date").innerHTML = n === 1 ? `Start, <b>${mon(DATES[0])}</b>` : `End of <b>${mon(held(n - 1))}</b>`;
+  if (race.spot) emphasise($("#race"), race.spot);
+}
+let last = 0;
+function runRace(t) {
+  if (t - last > 62) {
+    last = t; race.i++;
+    drawRace();
+    if (race.i - 1 === CRASH1)
+      $("#race-note").innerHTML = `<span class="hot">March 2020 crash.</span> Our model fell ${pct(-S.ensemble.maxdd, 1)} from its high, the index ${pct(-S.spx.maxdd, 1)}.`;
+  }
+  if (race.i < N) requestAnimationFrame(runRace); else finishRace();
+}
+function finishRace() { race.i = N; race.done = true; drawRace(); setSpot(race.spot); }
+
+/* ---------------- 3. return and risk ---------------- */
+function riskSection() {
+  const e = S.ensemble, x = S.spx, mo = S.mom, need = 1 / (1 + e.maxdd) - 1;
+  const point = (k, label, v, sub, p) => `<div class="point glass" style="--pc:var(--s-${k})"><div class="k">${sw(k)}${label}</div>
+    <div class="v">${v}<small>${sub}</small></div><p>${p}</p></div>`;
+  $("#risk-points").innerHTML =
+    point("ensemble", "More money", money(1e4 * e.multiple), "from $10,000",
+      `From ${mon(DATES[0])} to ${mon(LAST)}, our model finished well ahead of the S&amp;P 500's <b>${money(1e4 * x.multiple)}</b>.`) +
+    point("ensemble", "But a rougher ride", pct(e.maxdd, 1), "worst fall",
+      `In the March 2020 crash it fell ${pct(-e.maxdd, 1)} from its high; the index fell ${pct(-x.maxdd, 1)}. A fall that size needs a gain of <b>${pct(need, 1)}</b> just to get back.`) +
+    point("mom", "A simpler rule did better", money(1e4 * mo.multiple), "recent winners",
+      `Buying the recent winners, with no machine learning, finished higher still, with a similar worst fall (${pct(mo.maxdd, 1)}). It is shown because leaving it out would flatter the model.`);
+  $("#risk-map-copy").innerHTML = `<p>Put risk and reward on one map. The dashed line runs from what Treasury bills paid through the S&amp;P 500.
+    Above it means <b>more reward for each unit of risk</b> than simply holding the index.</p><p><b>None of them is clearly above it.</b></p>
+    <p class="small">Reward per unit of risk is the Sharpe ratio: average return above Treasury bills, divided by the yearly swing.</p>`;
+  drawMap();
+}
+function drawMap() { scatter($("#risk-map"), ["spx", "ensemble", "mom"]); }
+
+/* explore it yourself */
+const active = new Set(["spx", "ensemble", "mom"]);
+let amount = 10000;
+function exploreSection() {
+  $("#toggles").innerHTML = TOGGLE_KEYS.map((k) =>
+    `<button type="button" class="tog" data-k="${k}" aria-pressed="${active.has(k)}">${sw(k)}${esc(SHORT[k])}</button>`).join("");
+  $("#toggles").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".tog"); if (!b) return;
+    const k = b.dataset.k;
+    if (active.has(k)) { if (active.size > 1) active.delete(k); } else active.add(k);
+    b.setAttribute("aria-pressed", active.has(k));
+    drawExplore();
+  });
+  $("#amt").addEventListener("input", () => { amount = +$("#amt").value; drawExplore(); });
+  const keys = ["spx", "ensemble", "e10", "e11", "mom", "spx_r1", "e7", "ew"];
+  $("#stats-table").innerHTML = `<thead><tr><th>Strategy</th><th class="n">Growth a year</th><th class="n">Typical yearly swing</th>
+    <th class="n">Worst fall</th><th class="n">Reward per unit of risk</th><th class="n">Moves vs market</th><th class="n">$10,000 became</th></tr></thead><tbody>` +
+    keys.map((k) => `<tr><td><span style="display:inline-flex;gap:8px;align-items:center">${sw(k)}${esc(NAMES[k])}</span></td>
+      <td class="n">${pct(S[k].cagr, 1)}</td><td class="n">${pct(S[k].vol, 1)}</td><td class="n">${pct(S[k].maxdd, 1)}</td>
+      <td class="n">${S[k].sharpe.toFixed(2)}</td><td class="n">${S[k].beta.toFixed(2)}×</td><td class="n">${money(1e4 * S[k].multiple)}</td></tr>`).join("") + `</tbody>`;
+}
+function drawExplore() {
+  const keys = TOGGLE_KEYS.filter((k) => active.has(k));
+  $("#amt-out").textContent = money(amount);
+  $("#growth-title").textContent = `What ${money(amount)} invested in ${mon(DATES[0])} became`;
+  $("#readout").innerHTML = [...keys].sort((a, b) => S[b].multiple - S[a].multiple).map((k) =>
+    `<div class="it"><span class="who">${sw(k)}${esc(SHORT[k])}</span><span class="v">${money(amount * S[k].multiple)}</span></div>`).join("");
+  const wv = {}, dv = {};
+  for (const k of keys) { wv[k] = wealth(k, amount); dv[k] = drawdown(k); }
+  const big = amount >= 10000;
+  lineChart($("#growth"), { keys, values: wv, height: 340, endLabels: true,
+    yfmt: (v) => big ? "$" + (v / 1000).toLocaleString("en-US") + "k" : money(v), tipfmt: money });
+  lineChart($("#drawdown"), { keys, values: dv, height: 210, floorZero: true, band: [CRASH0, CRASH1], note: { i: CRASH1, text: "March 2020" },
+    yfmt: (v) => pct(v), tipfmt: (v) => pct(v, 1) });
+}
+
+/* ---------------- 4. portfolio ---------------- */
+function portfolio() {
+  const L = D.latest, P = D.portfolio, dec = dt(L.decision);
+  if (P && P.positions && P.positions.length) {
+    $("#pf-intro").innerHTML = `The 10 stocks bought in the Alpaca paper account on ${esc(P.trade_date)}, chosen by the model from ${L.members_scored} S&amp;P 500 members. Paper trading uses pretend money at real market prices.`;
+    $("#pf-chips").innerHTML = `<span class="chip on"><i></i>Paper portfolio live</span><span class="chip">Value on ${esc(P.as_of)}: ${money(P.value)}</span>`;
+    const reason = Object.fromEntries(L.picks.map((p) => [p.ticker, p]));
+    const rows = P.positions.map((p) => `<tr><td><span class="tk">${esc(p.ticker)}</span><span class="co">${esc(p.name || reason[p.ticker]?.name || "")}</span></td>
+      <td class="n">${(+p.qty).toLocaleString("en-US", { maximumFractionDigits: 4 })}</td><td class="n">${money2(p.price)}</td>
+      <td class="n">${money2(p.cost)}</td><td class="n">${money2(p.fee || 0)}</td><td class="n">${pct(p.weight, 1)}</td>
+      <td class="why">${esc((reason[p.ticker]?.why || []).join("; "))}</td></tr>`).join("");
+    $("#pf-table").innerHTML = `<thead><tr><th>Stock</th><th class="n">Shares</th><th class="n">Price paid</th><th class="n">Cost</th><th class="n">Fee</th><th class="n">Weight</th><th>Why the model ranked it high</th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td class="n">${money2(P.invested)}</td><td class="n">${money2(P.fees || 0)}</td><td class="n">100%</td>
+      <td>Cash left: ${money2(P.cash)}</td></tr></tfoot>`;
+    $("#pf-note").textContent = "Prices and fees are from the Alpaca paper account. Reasons describe how the model ranked each stock, not why its price will move.";
+    return;
+  }
+  $("#pf-intro").innerHTML = `The model's latest top 10, chosen on ${longDate(dec)} from ${L.members_scored} S&amp;P 500 members. Each gets 10% of the money.
+    The first purchase in the Alpaca paper account (pretend money, real prices) is still to be made. Shares, prices paid and fees will appear here after it.`;
+  const st = L.state === "no strong recommendation" ? "No strong recommendation this month" : L.state[0].toUpperCase() + L.state.slice(1);
+  $("#pf-chips").innerHTML = `<span class="chip wait"><i></i>First paper purchase pending</span><span class="chip"><i></i>Model's own confidence check: ${esc(st)}</span>`;
+  $("#pf-table").innerHTML = `<thead><tr><th class="n">#</th><th>Stock</th><th>Sector</th><th class="n">Weight</th><th>Why the model ranked it high</th><th>Main reason against</th></tr></thead><tbody>` +
+    L.picks.map((p) => `<tr><td class="n">${p.rank}</td><td><span class="tk">${esc(p.ticker)}</span><span class="co">${esc(p.name)}</span></td>
+      <td>${esc(p.sector)}</td><td class="n">10%</td><td class="why">${esc(p.why.join("; "))}</td><td class="against">${esc(p.against)}</td></tr>`).join("") + `</tbody>`;
+  $("#pf-note").textContent = "Reasons describe how the model ranked each stock against the other members that month, not why its price will move. A strong reason is not a promise.";
+}
+
+/* ---------------- 5. costs ---------------- */
+const fee = { shown: null, C: 10000 };
+function costs() {
+  const T = D.turnover, dp = T.dearest_pick;
+  $("#facts").innerHTML = `
+    <div class="fact glass"><span class="v num">${T.avg_swaps.toFixed(1)} of 10</span><p>stocks are swapped in an average month (between ${T.min_swaps} and ${T.max_swaps}). Each swap is one sale and one purchase.</p></div>
+    <div class="fact glass"><span class="v num">${pct(T.cost_drag, 1)} a year</span><p>is lost to the gap between buying and selling prices, at 0.1% a trade. This is already taken off every result on this page.</p></div>
+    <div class="fact glass"><span class="v num">${money(dp.median)}</span><p>is what one share of the dearest pick costs in a typical month. In ${pct(dp.share_over_1000)} of months one pick cost over $1,000.</p></div>`;
+  const num = (el) => { const v = parseFloat(String(el.value).replace(/[^0-9.]/g, "")); return isFinite(v) ? v : NaN; };
+  const run = () => {
+    const C = num($("#cap")), F = num($("#fee")), all = $("#reb-all").checked, frac = $("#frac").checked;
+    const perMonth = all ? 20 : 2 * T.avg_swaps, perYear = 12 * perMonth;
+    if (!(C > 0) || !(F >= 0)) {
+      $("#kv").innerHTML = `<div style="grid-column:1/-1" class="small">Enter the money invested and a fee of $0 or more to see the costs.</div>`;
+      $("#feecurve").innerHTML = ""; $("#status").innerHTML = ""; fee.shown = null; return;
+    }
+    const feeYr = perYear * F, feePct = feeYr / C, min1 = feeYr / 0.01, min05 = feeYr / 0.005;
+    $("#kv").innerHTML = `
+      <div><div class="k">Orders a year</div><div class="v">${Math.round(perYear)}</div><div class="s">about ${perMonth.toFixed(0)} a month</div></div>
+      <div><div class="k">Broker fees a year</div><div class="v">${money(feeYr)}</div><div class="s">${pct(feePct, 2)} of the money, on top of the ${pct(T.cost_drag, 1)} already counted</div></div>
+      <div><div class="k">Money needed to keep fees under</div><div class="v">${F === 0 ? "Any" : money(min1)}</div><div class="s">for 1% a year${F === 0 ? "" : `; ${money(min05)} for 0.5%`}</div></div>`;
+    tweenFee(feeYr, C);
+    let tone = "--good", msg;
+    const slot = C / 10;
+    if (feePct > 0.01) { tone = "--bad"; msg = `Fees would take ${pct(feePct, 1)} a year, more than the 1% bar. The model's edge over the index, if any, is smaller than that.`; }
+    else if (!frac && slot < dp.median) { tone = "--bad"; msg = `Each stock gets ${money(slot)}. In a typical month the dearest pick costs about ${money(dp.median)} a share, so with whole shares you could not buy all ten.`; }
+    else if (!frac && slot < 1000) { tone = "--warn"; msg = `Fees are fine. With whole shares, each stock gets ${money(slot)}; in about 1 month in 12 a pick costs more than that, and rounding to whole shares leaves some cash idle.`; }
+    else if (feePct > 0.005) { tone = "--warn"; msg = `Fees are under 1% a year but above 0.5%. Workable, but a larger amount or a cheaper broker would help.`; }
+    else msg = `Fees stay under 0.5% a year${frac ? "" : " and every pick is affordable in whole shares in most months"}. Costs will not overwhelm the returns at this size.`;
+    $("#status").innerHTML = `<i style="background:var(${tone});color:var(${tone})"></i><span>${msg}</span>`;
+  };
+  $("#calc").addEventListener("input", run);
+  $("#calc").addEventListener("submit", (e) => e.preventDefault());
+  $("#cap").addEventListener("blur", () => { const v = num($("#cap")); if (v > 0) $("#cap").value = Math.round(v).toLocaleString("en-US"); });
+  $("#cost-note").textContent = "Not included: tax on dividends (non-US residents may have US tax withheld on dividends; check with your broker) and currency conversion fees. Alpaca's own commission on US stocks is $0.";
+  window.__runCosts = () => { fee.shown = null; run(); };
+  run();
+}
+function tweenFee(feeYr, C) {
+  const from = fee.shown || { feeYr, C };
+  if (REDUCED || !fee.shown) { fee.shown = { feeYr, C }; feeCurve($("#feecurve"), feeYr, C); return; }
+  const t0 = performance.now();
+  cancelAnimationFrame(fee.raf);
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / 380), e = 1 - (1 - p) ** 3;
+    const cur = { feeYr: from.feeYr + (feeYr - from.feeYr) * e, C: Math.exp(Math.log(from.C) + (Math.log(C) - Math.log(from.C)) * e) };
+    fee.shown = cur; feeCurve($("#feecurve"), cur.feeYr, cur.C);
+    if (p < 1) fee.raf = requestAnimationFrame(step);
+  };
+  fee.raf = requestAnimationFrame(step);
+}
+function feeCurve(host, feeYr, C) {
+  const W = Math.max(280, host.clientWidth), H = 170, m = { l: 46, r: 14, t: 14, b: 30 }, iw = W - m.l - m.r, ih = H - m.t - m.b, gid = "g" + (++uid);
+  const lo = Math.log10(1000), hi = Math.log10(200000), ymax = 0.04;
+  const x = (c) => m.l + ((Math.log10(c) - lo) / (hi - lo)) * iw;
+  const y = (p) => m.t + (1 - Math.min(p, ymax) / ymax) * ih;
+  let s = svgOpen(W, H) + glowDefs(gid);
+  for (const t of [0, 0.01, 0.02, 0.03, 0.04]) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${css(t === 0 ? "--axis" : "--grid")}"/>`;
+    s += `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" font-size="12" fill="${css("--muted")}">${pct(t)}</text>`;
+  }
+  for (const c of [1000, 3000, 10000, 30000, 100000]) s += `<text x="${x(c)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${css("--muted")}">$${c / 1000}k</text>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0.01)}" y2="${y(0.01)}" stroke="${css("--bad")}" stroke-dasharray="4 3"/>`;
+  s += `<text x="${W - m.r}" y="${y(0.01) - 6}" text-anchor="end" font-size="12" fill="${css("--ink2")}">1% a year</text>`;
+  const pts = [];
+  for (let i = 0; i <= 80; i++) { const c = 10 ** (lo + (i / 80) * (hi - lo)); pts.push(`${x(c).toFixed(1)},${y(feeYr / c).toFixed(1)}`); }
+  s += `<path d="M${pts.join("L")}" fill="none" stroke="${css("--accent")}" stroke-width="2.2" filter="url(#${gid})"/>`;
+  if (C >= 1000 && C <= 200000) s += `<circle cx="${x(C)}" cy="${y(feeYr / C)}" r="6" fill="${css("--accent")}" filter="url(#${gid})"/>`;
+  s += `<text x="${m.l + 6}" y="${m.t + 12}" font-size="12" fill="${css("--muted")}">Broker fees as a share of the money, by amount invested</text>`;
+  host.innerHTML = s + "</svg>";
+}
+
+/* ---------------- 6. why it didn't win ---------------- */
+const WHY_ROWS = ["spx", "ensemble", "e10", "e11", "spx_r1", "mom", "e7"];
+let whyEmph = null;
+function drawWhy(grow) {
+  barChart($("#why-chart"), { rows: WHY_ROWS.map((k) => ({ k, v: S[k].sharpe })), ref: S.spx.sharpe, refLabel: "S&P 500",
+    fmt: (v) => v.toFixed(2), max: 1.0, emph: whyEmph, grow });
+}
+function why() {
+  const e = S.ensemble;
+  const ideas = [
+    ["e10", "Steadier weights", "Same 10 stocks, but less money in the jumpiest ones and more in the calmer ones.", "ensemble"],
+    ["e11", "Risk-matched", "Same 10 stocks, but only as much money in them as makes the swings match the index. The rest sits in Treasury bills.", "ensemble"],
+    ["spx_r1", "Market-weather rule", "Hold the index, but move half into Treasury bills when the market is below its 10-month average.", "spx"],
+    ["e7", "Calmest stocks", "No model at all: buy the 10 stocks with the smallest recent swings.", "ensemble"],
+  ];
+  $("#why-beta").innerHTML = `<div class="label">How much it moved with the market</div><div class="big">${e.beta.toFixed(1)}×</div>
+    <p>Our model moved about <b>${e.beta.toFixed(1)} times as much as the market</b>. When the S&amp;P 500 rose 1% in a month, it rose about
+      ${e.beta.toFixed(1)}% on average, and it fell that much more too.</p>
+    <p>2019 to 2026 was mostly a rising market, so extra movement looked like skill. After allowing for it, the return left over was about
+      <b>${pct(e.alpha, 1)} a year</b>, indistinguishable from zero (t = ${minus(e.alpha_t.toFixed(1))}).</p>
+    <p class="small">The 1.6× is the model's <i>beta</i>; the return left over is its <i>alpha</i>. Its reward per unit of risk was ${e.sharpe.toFixed(2)}, against the index's ${S.spx.sharpe.toFixed(2)}.</p>`;
+  $("#why-ideas").innerHTML = ideas.map(([k, t, d, vs]) => {
+    const diff = S[k].sharpe - S[vs].sharpe, who = vs === "spx" ? "the index" : "our model";
+    const v = Math.abs(diff) < 0.02 ? `Safer, about the same reward per unit of risk as ${who}`
+      : diff > 0 ? `Safer, and better per unit of risk than ${who}` : `Safer, but less reward per unit of risk than ${who}`;
+    return `<article class="idea glass" tabindex="0" data-k="${k}"><h3>${sw(k)}${t}</h3><p>${d}</p>
+      <dl><div><dt>Typical swing</dt><dd>${pct(S[k].vol)}</dd></div><div><dt>Worst fall</dt><dd>${pct(S[k].maxdd, 1)}</dd></div>
+      <div><dt>Reward per unit of risk</dt><dd>${S[k].sharpe.toFixed(2)}</dd></div></dl>
+      <div class="verdict${diff > 0.02 ? " good" : ""}">${v}</div></article>`;
+  }).join("");
+  $("#cards-cap").textContent = `For comparison: our model swung ${pct(e.vol)} a year, fell at worst ${pct(e.maxdd, 1)} and scored ${e.sharpe.toFixed(2)}. The S&P 500 index: ${pct(S.spx.vol)}, ${pct(S.spx.maxdd, 1)} and ${S.spx.sharpe.toFixed(2)}.`;
+  const set = (k) => { if (whyEmph === k) return; whyEmph = k; drawWhy(false); };
+  document.querySelectorAll(".idea").forEach((c) => {
+    c.addEventListener("pointerenter", () => set(c.dataset.k));
+    c.addEventListener("pointerleave", () => set(null));
+    c.addEventListener("focus", () => set(c.dataset.k));
+    c.addEventListener("blur", () => set(null));
+  });
+  drawWhy(false);
+}
+
+/* ---------------- 7. fair test ---------------- */
+function fair() {
+  const checks = [
+    ["No peeking at the future", "Every decision uses only information published by that day, and trades happen the next trading day. An automated test fails if future data can change any decision."],
+    ["Tested on unseen years", "The models are retrained each January on earlier years only, then judged on the following 12 months."],
+    ["Failed companies included", "The S&P 500 members as they were on each date, including companies later removed or that went bust."],
+    ["Real-world costs", "Every trade pays 0.1% in costs. Results were also checked at 0.05% and 0.25%."],
+    ["Rules written down first", "Each test, and what would count as success, was written and saved before it was run, so the goalposts could not move."],
+    [`Every attempt counted (${D.n_tried})`, "Try enough ideas and one will look good by luck. Every version tried is counted and allowed for; with that allowance, no result is convincing."],
+  ];
+  $("#checks").innerHTML = checks.map(([t, d]) => `<div class="check glass"><i class="ok" aria-hidden="true"></i><h3>${t}</h3><p>${d}</p></div>`).join("");
+  const C = D.phase_c;
+  $("#decade-text").innerHTML = `After every test above was finished, the whole method was run <b>once</b> on 2006 to 2015, a decade it had
+    never seen, including the 2008 crisis and companies such as Lehman Brothers that went bust. The models learned from 2006 and were tested on 2010 to 2015.
+    <br><br>The answer was the same: our model scored <b>${C.ens_late.sharpe.toFixed(2)}</b> per unit of risk against the index's <b>${C.spx_late.sharpe.toFixed(2)}</b>.
+    One single model, the random forest, did better there (${C.rf_late.sharpe.toFixed(2)}), but it had not beaten the index in 2019 to 2026 (${S.rf.sharpe.toFixed(2)}), and with this many attempts one winner can be luck.
+    The market-weather rule cut the index's worst fall by about <b>${Math.round(C.r1_dd_points)} points</b> over the decade.
+    <span class="small" style="display:block;margin-top:10px">This decade uses total returns (dividends included), so its numbers are not directly comparable with 2019 to 2026.</span>`;
+  drawDecade(false);
+}
+function drawDecade(grow) {
+  const C = D.phase_c;
+  barChart($("#decade-bars"), {
+    rows: [{ k: "spx", v: C.spx_late.sharpe, label: "S&P 500 index" }, { k: "ensemble", v: C.ens_late.sharpe, label: "Our model" },
+      { k: "rf", v: C.rf_late.sharpe, label: "Random forest alone" }, { k: "ew", v: C.ew_late.sharpe, label: "Average S&P stock" }],
+    ref: C.spx_late.sharpe, refLabel: "S&P 500, 2010 to 2015", fmt: (v) => v.toFixed(2), max: 1.3, grow });
+}
+
+/* light things up in sequence when a group scrolls into view; content is visible before and after */
+function sequence(sel, cb) {
+  const el = $(sel);
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    cb(el);
+  }), { threshold: 0.35 });
+  io.observe(el);
+}
+
+/* ---------------- intro ---------------- */
+function intro() {
+  const el = $("#intro"), root = document.documentElement;
+  const skipIntro = REDUCED || (location.hash && location.hash !== "#answer");
+  const shut = [document.querySelector(".bar"), document.querySelector("main")];
+  if (skipIntro) { el.remove(); startRace(); return; }
+  root.classList.add("intro-on"); shut.forEach((n) => n && (n.inert = true));
+  $("#intro-kicker").textContent = `Final-year project · S&P 500, ${DATES[0].getUTCFullYear()}–${LAST.getUTCFullYear()}`;
+  const v = RW.spx, lo = Math.min(...v), hi = Math.max(...v);
+  const pts = v.map((y, i) => [600 * i / (v.length - 1), 112 - 104 * (y - lo) / (hi - lo)]);
+  const d = "M" + pts.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join("L");
+  const svg = $("#intro-line");
+  svg.innerHTML = `<defs><linearGradient id="intro-grad" x1="0" x2="1"><stop offset="0" stop-color="#4EA3FF"/>
+    <stop offset=".6" stop-color="#7FD3FF"/><stop offset="1" stop-color="#8FF5D2"/></linearGradient></defs>
+    <path class="trail" d="${d}"/><path class="draw" d="${d}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <circle class="head" r="4" cx="${pts[0][0]}" cy="${pts[0][1]}"/>`;
+  const draw = svg.querySelector(".draw"), head = svg.querySelector(".head");
+  let fontsOk = false, closed = false, t0 = 0;
+  Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((r) => setTimeout(r, 2500))]).then(() => { fontsOk = true; });
+  const DUR = 1900, ease = (x) => 1 - (1 - x) ** 3;
+  function close() {
+    if (closed) return; closed = true;
+    $("#intro-status").textContent = "Ready"; $("#intro-pct").textContent = "100%";
+    draw.setAttribute("stroke-dashoffset", 0);
+    setTimeout(() => {
+      el.classList.add("out"); root.classList.remove("intro-on"); shut.forEach((n) => n && (n.inert = false));
+      setTimeout(startRace, 250); setTimeout(() => el.remove(), 700);
+    }, 260);
+  }
+  function frame(t) {
+    if (closed) return;
+    if (!t0) t0 = t;
+    const p = Math.min(ease(Math.min((t - t0) / DUR, 1)), fontsOk ? 1 : 0.92);
+    draw.setAttribute("stroke-dashoffset", 1 - p);
+    const at = draw.getPointAtLength(p * draw.getTotalLength());
+    head.setAttribute("cx", at.x); head.setAttribute("cy", at.y);
+    $("#intro-pct").textContent = Math.round(100 * p) + "%";
+    if (p >= 1) close(); else requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  $("#intro-skip").addEventListener("click", close);
+  addEventListener("keydown", function k(e) { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { removeEventListener("keydown", k); close(); } });
+}
+
+/* ---------------- boot ---------------- */
+hero(); intro(); riskSection(); exploreSection(); drawExplore(); portfolio(); costs(); why(); fair();
+$("#built").textContent = `Page built ${D.built}.`;
+sequence("#steps", (el) => [...el.children].forEach((c, i) => setTimeout(() => c.classList.add("lit"), REDUCED ? 0 : 350 * i)));
+sequence("#checks", (el) => [...el.children].forEach((c, i) => setTimeout(() => c.classList.add("lit"), REDUCED ? 0 : 260 * i)));
+sequence("#decade-bars", () => drawDecade(true));
+sequence("#why-chart", () => drawWhy(true));
+
+let rt, lastW = innerWidth;
+addEventListener("resize", () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    if (Math.abs(innerWidth - lastW) < 2 && innerWidth < 900) return;   // phone toolbars change height only
+    lastW = innerWidth;
+    drawRace(); if (race.done) setSpot(race.spot);
+    drawMap(); drawWhy(false); drawExplore(); drawDecade(false); window.__runCosts();
+  }, 140);
+});
+
+const links = [...document.querySelectorAll(".nav a")];
+const navIO = new IntersectionObserver((ents) => {
+  for (const e of ents) if (e.isIntersecting) {
+    links.forEach((a) => a.setAttribute("aria-current", a.getAttribute("href") === "#" + e.target.id));
+    const a = links.find((a) => a.getAttribute("href") === "#" + e.target.id), nav = a && a.parentElement;
+    if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2 });
+  }
+}, { rootMargin: "-45% 0px -50% 0px" });
+document.querySelectorAll("main section").forEach((s) => navIO.observe(s));
+</script>

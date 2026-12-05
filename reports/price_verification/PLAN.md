@@ -1,0 +1,9 @@
+# PRICE-VERIFY-1 — external audit of the reported later89.54%
+
+2026-11-02. Read-only validation of GRADE-STOP-1's frozen later8-period selections. No model fitting, parameter selection, replacement of original sources or alteration of prior outputs.
+
+Retrieve public ChartExchange NASDAQ daily historical Open/High/Low/Close/Events tables for ALL35 held RICs, reconciling static RIC/ticker/name/exchange identity from supplied reference rows. Save retrieved response hash,table,date/URL/status. Audit only original held dates; never forward-fill. Compare exact dates and closes, distinguish displayed-cent rounding from material differences. Investigate all differences above1%, price-unit ratios, all daily moves above15%, and split/merger events during held intervals. Missing/unparseable coverage is a limitation, not a substitute source.
+
+Where every held price and transaction boundary is present, value the SAME frozen schedule at the external closes as a separately labelled source sensitivity at0/5/10/25bps. Preserve original benchmark prices, membership, execution,costs and share/cash accounting. This is a frozen-holdings valuation check, not retraining, independent replication of signals, or total return. Require independent ledger reconciliation and no silent use of LSEG for held stocks. Record differences rather than treating either provider as automatically authoritative.
+
+Cross-check largest endpoints with a second public history where accessible. Review issuer evidence for material actions, dividends and identity issues of the five largest positive contributors. External tables may share upstream vendors and are not certified exchange data. No claim of exhaustive action/adjustment certification from an empty event list. Add parser/coverage regression tests, run the suite, preserve all failed downloads/checks and record results/status/reproduction/commit separately.

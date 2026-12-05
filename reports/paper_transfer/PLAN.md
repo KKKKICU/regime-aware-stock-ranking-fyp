@@ -1,0 +1,23 @@
+# PAPER-TRANSFER-1 — pre-execution registration
+
+Registered 2026-10-29 before any paper-inspired fit or test result. This is an exploratory, already-inspected Nasdaq 2024–25 point-in-time period, **not** a replication of Poh et al.'s CRSP long/short gross return and **not** independent confirmation. The frozen A model, original features, scores, memberships, events, portfolio size, costs and saved results stay intact. Source: `reports/research/POH_2021_CONFIGURATION_TRANSFER_AUDIT.md` and the paper linked there.
+
+## Question and controls
+
+Does paper-inspired momentum information and pairwise decile ranking improve this project's long-only Top-10 selection over frozen A and transparent momentum, under identical PIT candidates and economic accounting? Evaluate the fixed, predeclared variants below; do not choose a winner or tune from 2024–25 realized return.
+
+Source: immutable `artifacts/lseg_runs/20261008T045750866811Z` Nasdaq monthly panel and original unfilled price panel; existing reviewed event terms. Decision/monthly group, next-close execution, equal-weight Top10, 0/5/10/25 bps and matched 2024-02-01–2026-02-02 period. No shorting, leverage, paper volatility scaling, invented terminal proceeds or price carry. A missing held price blocks a variant.
+
+## Predeclared features
+
+Calculate from the **original** daily PriceClose, using observations no later than each decision and never filling a gap. Six primary signals: cumulative price returns over 63/126/252 sessions and those returns divided by `EWMA63(daily returns)*sqrt(horizon)`. Require positive daily-volatility estimate and enough prior observations. Sixteen MACD signals: for short/long EWM spans (8,24), (16,48), (32,96), calculate `(short EMA - long EMA)/rolling63 price SD`, standardize by trailing252 SD of that series, then sample each at lags 0/21/63/126/252 sessions (15 features); the sixteenth is the unweighted sum of the three current standardized series. This composite is an explicit project approximation because the paper does not specify its referenced response function in sufficient detail for exact replication. Require 96 contiguous valid prices before each MACD intermediary and 252 contiguous intermediary values before standardization; undefined values remain NaN, with XGBoost's native missing branch. The original candidate set is unchanged. No present-day identity, news, external return series or post-decision values.
+
+## Variants, frozen before evaluation
+
+`P1_features`: all 22 paper-inspired features, XGBRanker `rank:ndcg`, original five within-month target grades; fixed depth2, 80 trees, learning rate0.1, seed42. `P2_objective`: same 22 features and fixed tree settings, XGBRanker `rank:pairwise`, five grades. `P3_deciles`: same as P2 with ten within-month target deciles. For all, hist CPU, min_child_weight1, subsample/colsample1, reg_lambda1 and group-safe fitting. These fixed settings lie in the paper's published grid except CPU hist. No 50-trial HyperOpt search: exact winning paper parameters and data are unavailable, and 24 inspected test months are unsuitable for a broad return-based search. No fit-time early stopping is claimed.
+
+Transparent feature control `P0_equal_signal_ranks`: within each decision, average percentile ranks of the six primary signals and current 3 standardized MACD signals; skip unavailable MACD values, require all six primary values, deterministic ticker tie-break. This is a project-defined control, not the paper's Baz heuristic. Frozen A and simple 12–1 momentum are imported unchanged. Monthly feature candidate set and observed target are identical across all variants; P3 changes grade granularity only, not continuous target or portfolio endpoint. For each test year calculate earlier 60+12 purged train/validation ranking diagnostics, then follow the registered quarterly refit schedule; **validation diagnostics are observational only** because no hyperparameters are selected.
+
+## Outputs and failure rules
+
+Save processed 22-feature panel, row coverage, configurations, models, train/validation cutoffs, grouped labels, scores, rankings, Top10 schedules, 0/5/10/25-bps daily/trade/event ledgers, reconciliation, common five-grade and ten-grade NDCG@10, Rank IC, benchmark/momentum/frozen-A comparisons, turnover, drawdown and contribution concentration. Hash all inputs and artifacts. Tests: strict past-only feature calculation, group/label integrity, eligible-set identity, no future leakage, no mutation of frozen inputs, accounting and score reload. Block rather than substitute any missing economic price. Interpret any 2024–25 advantage as exploratory only. The next validation gate is later independent reconciled data.

@@ -1,0 +1,9 @@
+# Direct dependencies tested on Linux with Python 3.12.14, 2026-10-01.
+# Install from requirements.txt on macOS; this is a tested direct-version reference.
+numpy==2.5.3
+pandas==3.0.6
+yfinance==1.7.0
+exchange-calendars==4.13.2
+streamlit==1.64.0
+plotly==7.1.0
+scikit-learn==1.8.0

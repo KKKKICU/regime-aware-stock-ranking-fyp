@@ -1,0 +1,7 @@
+# Preserved implementation/debugging attempts
+
+- A focused unit assertion initially compared the centered middle rank before/after removing one tied missing-label row; both correctly remained zero. The check was corrected to compare the extreme rank, whose normalization does change when a candidate is incorrectly dropped. All four focused tests then passed. This was an expectation error in the fixture, not an outcome-driven model change.
+- First real run `artifacts/momentum_anchor/20261101T100237487975Z` trained and saved all28 models and predictions, then an authenticity assertion failed because it compared a heuristic-score-sorted feature frame with a ticker-sorted frame. Fixed only the comparison to align by ticker. The failed run/manifest/log and exact source snapshot `source_first_attempt.py` are retained.
+- Completed rerun `artifacts/momentum_anchor/20261101T100324115767Z` passed that check and completed every portfolio. All28 model JSON hashes and every prediction row are **identical** between attempts; no setting or feature changed in the repair.
+- During visual review, changed a figure from stacked bars to separate signed components plus final-score markers so negative tree corrections cannot look like positive additions. This changed only presentation. Native replay was rerun successfully.
+- Full suite: **130/130** passed in31.348seconds. The post-run review independently checked real native inference, source cells, selected trades, period attribution and original-file hashes.

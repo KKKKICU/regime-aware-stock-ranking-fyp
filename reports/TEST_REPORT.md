@@ -1,0 +1,9 @@
+# Verification record — 2026-10-01
+
+The final regression command is `PYTHONPATH=../.deps:. python -m unittest discover -s tests -q` from the project folder in this Linux runtime. The fixture uses artificial series only. Existing tests and new tests check calendar reindexing, adjusted-close returns, duplicate-date rejection, as-of isolation, correlation symmetry, residual fit, 1e-8 independent OLS beta agreement for five named slots, 1/2-stock and cash risk identities, negative contribution, weight validation and funding, shared sample, downside episodes, expected-shortfall tail count, drifting shares, self-financing costs, daily/monthly attribution, inverse-vol cap and timing, eligible-universe timing, snapshot failure safety/idempotency, score reconciliation, and Streamlit component output agreement.
+
+The populated Streamlit `AppTest` loaded a temporary **synthetic** snapshot, confirmed ranking table against the engine, switched the risk window, displayed replay and predefined stress, exercised replace and reweight actions, and checked an unavailable cash-funded change. The empty state also rendered. This test simulates application execution; it is not a browser screenshot or visual desktop/narrow-width inspection. A live browser journey and actual market-data interface are unverified. Interactive `st.data_editor` edits were not automated; allocation logic is tested directly.
+
+Streamlit was also started as a local server in this worker. Its `/_stcore/health` and `/` endpoints both returned HTTP 200. This verifies server startup and HTTP response, not a real browser render or visual layout.
+
+The first extension run failed one UI helper call and one test whose expected behavior contradicted the missing-price policy. Both were corrected and the affected suite reran successfully. Final full run: **24 tests, 29.048 seconds, OK**. Full output is in `extension_test.log`. No synthetic return is an empirical result.
