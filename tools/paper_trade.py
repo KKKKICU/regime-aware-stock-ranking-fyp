@@ -2,7 +2,7 @@
 
 Steps
   check                              reproduce the backtest with the live code path (no new data, no broker)
-  score  --decision D --workbook X   parse the live LSEG workbook, score the S&P 500 at D, write picks.csv
+  score  --workbook X [--decision D] [--exports]   parse an LSEG update workbook, score its month-end(s), write picks.csv
   plan   --decision D                read the paper account and show the orders that reach the picks (no orders)
   submit --decision D --confirm      send those orders to the Alpaca PAPER account (run this yourself)
   status                             paper account value and positions vs SPY since the first order
@@ -96,67 +96,18 @@ def cmd_check(args) -> None:
 
 
 # ------------------------------------------------------------------------------------------ score
-def price_overlap(prices: pd.DataFrame) -> dict:
-    """Live closes vs the old snapshot on common dates: codes whose ratio is not ~1 (new splits) are counted."""
-    old = ff.load_daily_prices()
-    m = prices.merge(old[["ric", "date", "close"]], on=["ric", "date"], suffixes=("", "_old"))
-    if m.empty:
-        return {"common_rows": 0}
-    m["ratio"] = m["close"] / m["close_old"]
-    by = m.groupby("ric")["ratio"].agg(["median", "min", "max", "size"])
-    moved = by[(by["max"] / by["min"] > 1.01) | ((by["median"] - 1).abs() > 0.01)]
-    return {"common_rows": int(len(m)), "codes": int(len(by)), "codes_with_ratio_not_1": int(len(moved)),
-            "examples": moved.head(10).round(4).reset_index().to_dict("records")}
-
-
 def cmd_score(args) -> None:
-    d = pd.Timestamp(args.decision)
+    """Score one or more month-ends from an LSEG workbook (the same engine as the dashboard's Update tab)."""
+    from lab import fyp_update as fu
     wb = Path(args.workbook).expanduser()
-    od, store = out_dir(d), fl.LIVE_DATA / str(d.date())
-    store.mkdir(parents=True, exist_ok=True)
-    print(f"parsing {wb.name}...", flush=True)
-    tables, prices, events, problems = fl.parse_live_workbook(wb, d)
-    for k, v in tables.items():
-        v.to_parquet(store / f"{k}.parquet", index=False)
-    prices.to_parquet(store / "prices.parquet", index=False)
-    rics, ev = fl.members_at(d, events)
-    mem = ff.load_membership()
-    base = sorted(mem.loc[mem.decision == fl.BASE_MEMBERSHIP, "ric"])
-    print(f"members at {d.date()}: {len(rics)} ({len(ev)} index changes since {fl.BASE_MEMBERSHIP.date()}); "
-          f"problems: {len(problems)}", flush=True)
-
-    rows = fl.decision_features(d, rics, tables, prices, base)
-    panel, stored = load_research()
-    # consistency: September features from the live extract vs the research panel
-    a = rows[rows.decision == fl.BASE_MEMBERSHIP].set_index("ric")
-    b = panel[panel.decision == fl.BASE_MEMBERSHIP].set_index("ric")
-    c = a.index.intersection(b.index)
-    cons = pd.DataFrame({f: {"rank_corr": a.loc[c, f].corr(b.loc[c, f], method="spearman"),
-                             "live_missing": a.loc[c, f].isna().mean(), "panel_missing": b.loc[c, f].isna().mean()}
-                         for f in fl.F2_RAW}).T.round(4)
-    cons.to_csv(od / "consistency_sep2026.csv")
-    overlap = price_overlap(prices)
-
-    live_rows = rows[rows.decision == d].reset_index(drop=True)
-    no_price = live_rows.loc[live_rows["price"].isna(), "ric"].tolist()
-    print("fitting the 2026 models and scoring...", flush=True)
-    preds, info = fl.score_with_year_fit(panel, live_rows, d.year, stored)
-    score = fl.ensemble_score(live_rows, preds)
-    picks = fl.select_top(live_rows, score, tables["identity"])
-    picks.to_csv(od / "picks.csv", index=False)
-    live_rows.assign(score=score.values, **{f"{m}_F2": preds[m].to_numpy() for m in preds}).to_parquet(
-        store / "scored_rows.parquet", index=False)        # model scores feed tools/export_fyp_explain.py
-    report = {"decision": str(d.date()), "workbook": wb.name, "members": len(rics),
-              "index_changes": ev.assign(date=ev.date.astype(str)).to_dict("records"),
-              "members_without_price": no_price, "parse_problems": problems, "fit": info,
-              "price_overlap": overlap, "sep2026_min_rank_corr": float(cons["rank_corr"].min())}
-    (od / "score_report.json").write_text(json.dumps(report, indent=1, default=str))
-    log(d, f"scored from {wb.name}: {len(rics)} members, {len(problems)} parse problems, "
-           f"refit max diff {max(info['max_abs_diff_vs_stored'].values()):.1e}")
-    print(cons.sort_values("rank_corr").head(8).to_string())
-    print(f"price overlap: {overlap.get('codes_with_ratio_not_1')} of {overlap.get('codes')} codes moved (splits)")
-    print(picks.to_string(index=False))
-    print(f"-> {od / 'picks.csv'}")
+    decisions = [pd.Timestamp(args.decision)] if args.decision else None
+    rep = fu.run_update(wb, decisions, exports=args.exports)
+    for m in rep["months"]:
+        print(f"{m['decision']}: {m['status']}" + "".join(f"\n  ! {e}" for e in m["errors"])
+              + "".join(f"\n  - {w}" for w in m["warnings"]))
+        for p in m.get("picks", []):
+            print(f"   {p['rank']:>2} {p['symbol']:<6} {p['name'][:40]:<40} {p['sector']}")
+    print(f"parse problems: {rep['parse_problems'] or 'none'}; exports: {rep['exports']}")
 
 
 # ------------------------------------------------------------------------------------ plan/submit
@@ -259,15 +210,16 @@ def cmd_status(args) -> None:
 
 
 # -------------------------------------------------------------------------------------- roundtrip
-def fake_live_workbook(d: pd.Timestamp, path: Path) -> list[str]:
-    """Write a live workbook for past decision d from the local tables, in LSEG's layout and header text."""
+def fake_live_workbook(d: pd.Timestamp, path: Path, first: pd.Timestamp | None = None) -> list[str]:
+    """Write a live workbook for past decision d (or month-ends first..d) from the local tables, in LSEG's layout."""
     from openpyxl import Workbook
     sys.path.insert(0, str(ROOT / "reports/lseg_data_request"))
     import build_live_workbook as blw
-    w = blw.windows(d)
+    w = blw.windows(d, first)
+    first = d if first is None else first
     start = lambda key: pd.Timestamp(w[key].split("SDate=")[1].split()[0])
     t = ff.load_tables()
-    members = sorted(ff.load_membership().query("decision == @d")["ric"])
+    members = sorted(set(ff.load_membership().query("@first <= decision <= @d")["ric"]))
     rics = blw.data_rics(members)
     wb = Workbook(write_only=True)
 
@@ -293,7 +245,7 @@ def fake_live_workbook(d: pd.Timestamp, path: Path) -> list[str]:
     dv = dv[dv.ric.isin(rics) & dv.ex_date.between(start("DIV"), d)]
     sheet("L5DIV_b01", ["Dividend Ex Date", "Adjusted Gross Dividend Amount", "Gross Dividend Amount"],
           dv[["ric", "ex_date", "div_adj", "div_gross"]].itertuples(index=False))
-    months = pd.period_range(end=d.to_period("M"), periods=fl.GRID_MONTHS, freq="M").to_timestamp(how="end").normalize()
+    months = pd.period_range(first.to_period("M") - (fl.GRID_MONTHS - 1), d.to_period("M"), freq="M").to_timestamp(how="end").normalize()
     for name, table, cols in [
         ("L6CONS_b01", "cons_fy1", {"eps1_mean": "Earnings Per Share - Mean", "eps1_n": "Earnings Per Share - Number of Estimates",
                                     "eps1_sd": "Earnings Per Share - Standard Deviation", "eps1_hi": "Earnings Per Share - High",
@@ -376,8 +328,9 @@ def main() -> None:
     c = sub.add_parser("check")
     c.add_argument("--decision")
     s = sub.add_parser("score")
-    s.add_argument("--decision", required=True)
+    s.add_argument("--decision", help="one month-end; default: every month-end the workbook was built for")
     s.add_argument("--workbook", required=True)
+    s.add_argument("--exports", action="store_true", help="also refresh the dashboard files")
     for name in ("plan", "submit"):
         p = sub.add_parser(name)
         p.add_argument("--decision", required=True)

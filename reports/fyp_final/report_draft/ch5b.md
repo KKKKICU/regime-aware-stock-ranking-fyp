@@ -146,7 +146,7 @@ Two robustness checks are worth noting. Trading costs of 5 or 25 basis points ch
 
 ### 5.2.7 Comparison with Similar Works
 
-Table 5.8 compares the main findings with the comparator studies reviewed in Section 2.3. Direct numerical comparison is not meaningful, because the studies differ in universe, period, target and portfolio design. What can be compared is the direction of the evidence.
+Table 5.11 compares the main findings with the comparator studies reviewed in Section 2.3. Direct numerical comparison is not meaningful, because the studies differ in universe, period, target and portfolio design. What can be compared is the direction of the evidence.
 
 | Study | Setting | Their finding | This project | Consistent? |
 |---|---|---|---|---|
@@ -171,10 +171,11 @@ The comparison places this project's negative result within the literature rathe
 
 ### 5.2.8 Testing and Verification
 
-The guideline requires proof that the implementation is correct. The project's evidence is a suite of automated unit tests together with end-to-end reproduction checks. Table 5.9 lists the main tests, all of which pass. In total, 57 tests cover the final pipeline:
+The guideline requires proof that the implementation is correct. The project's evidence is a suite of automated unit tests together with end-to-end reproduction checks. Table 5.12 lists the main tests, all of which pass. In total, 70 tests cover the final pipeline:
 
 - 40 in `test_fyp_pipeline.py`;
 - 11 in `test_fyp_live.py`;
+- 13 in `test_fyp_update.py`;
 - 6 in `test_benchmark_eval.py`.
 
 | Test ID | Unit tested | Test | Expected result | Actual | Status |
@@ -198,6 +199,7 @@ The guideline requires proof that the implementation is correct. The project's e
 | T17 | Order planning | `test_never_spends_more_than_equity`, `test_moves_to_equal_weight_sells_first` | Sells before buys; never exceeds equity | Correct | Pass |
 | T18 | Explanations | `test_recovers_a_linear_score_exactly`, `test_uses_no_label_columns`, `test_missing_raw_value_has_no_percentile` | The surrogate recovers a planted linear score; contributions ignore returns; missing values are labelled as missing | Correct | Pass |
 | T19 | Phase C build | `test_f_c_is_f2_minus_the_five_unextracted`, `test_development_rows_win_on_overlap_…`, `test_bar_passes_on_clean_data_and_fails_without_labels` | 33 confirmation features; development data win where the samples overlap; the usability bar fails when labels are missing | Correct | Pass |
+| T20 | Monthly update | `test_workbook_run_before_month_end_is_refused`, `test_unfinished_price_sheets_are_refused`, `test_months_without_a_fit_are_blocked_in_order`, `test_month_not_final_until_next_working_day` | A workbook run before the month closed, or with unfinished price sheets, is refused; a month is offered only from the first working day after it ends; months without a January fit are never scored | Correct | Pass |
 
 Table: Key unit tests (all passing)
 
@@ -207,6 +209,7 @@ Four end-to-end checks were also run before the first live decision:
 2. **Model reproduction.** The refitted 2026 models reproduced the stored backtest scores, with a maximum absolute difference of 4 × 10⁻¹⁶ (Random Forest) and exactly zero for the other models.
 3. **Pick reproduction.** The resulting top-10 matched the backtest's top-10 for that month. The dashboard's export also checks that its picks equal the backtest holdings in all 92 test months, and that its reliability indicators reproduce the RQ3 values.
 4. **Format round trip.** A workbook written in LSEG's exact layout parsed back to identical features and the same ten picks.
+5. **Multi-month update.** A workbook in the same layout covering July, August and September 2026 was scored by the monthly update (Section 5.3.2). In all three months its top 10 equalled the backtest's top 10, and the dashboard exports ran on a new month without error.
 
 These checks show that the deployed system is the same system that was evaluated.
 
@@ -214,7 +217,7 @@ These checks show that the deployed system is the same system that was evaluated
 
 ### 5.3.1 The Results Dashboard
 
-The results are deployed in a Streamlit dashboard (`fyp_app.py`) designed for the target user: a financially literate non-specialist. It reads only precomputed result files containing portfolio-level aggregates. It performs no training and retrieves no data, so it loads in seconds and exposes no licensed data. It is organized as ten tabs, each answering one question in plain language. Table 5.10 maps each tab to its purpose and to the IR's functional requirements.
+The results are deployed in a Streamlit dashboard (`fyp_app.py`) designed for the target user: a financially literate non-specialist. Ten of its tabs read only precomputed result files containing portfolio-level aggregates. They perform no training and retrieve no data, so the dashboard loads in seconds and exposes no licensed data. The eleventh tab updates the dashboard with new months of LSEG data (Section 5.3.2). Each tab answers one question in plain language. Table 5.13 maps each tab to its purpose and to the IR's functional requirements.
 
 | Tab | Question it answers | Main content | Requirement |
 |---|---|---|---|
@@ -228,6 +231,7 @@ The results are deployed in a Streamlit dashboard (`fyp_app.py`) designed for th
 | Making it safer | Can the risk be reduced? | Explorations E7–E11; month-by-month exposure of the risk-matched portfolio | FR5, FR6 |
 | Can you trust a pick? | Does the system know when its advice is weak? | Reliability states and their (lack of) relationship to results; rank correlation between models and past-only model health (display only) | FR7 |
 | Was it a fair test? | Can these results be believed? | Bias controls, variant count, the 2006–2015 confirmation (Sharpe ratio of each strategy in both periods), limitations, not-advice statement | FR10 |
+| Update the data | How does the dashboard receive new months? | Months already scored and months waiting; a generated LSEG workbook for every missing month-end; upload, checks, scoring and refresh of all tabs | FR1, FR3, FR9 |
 
 Table: Dashboard structure and requirements
 
@@ -269,7 +273,7 @@ This tab tests the confidence level itself. It compares how often the picks beat
 
 ![Dashboard tab "Was it a fair test?"](../figures/report/dashboard/tab10.png)
 
-The last tab lists the six fairness checks (no look-ahead, unseen test years, failed companies included, costs, rules written first, every attempt counted), the 2006–2015 confirmation result, the limitations and the statement that the dashboard is research, not investment advice. It supports a reader's judgement of whether the results can be believed.
+The tenth tab lists the six fairness checks (no look-ahead, unseen test years, failed companies included, costs, rules written first, every attempt counted), the 2006–2015 confirmation result, the limitations and the statement that the dashboard is research, not investment advice. It supports a reader's judgement of whether the results can be believed.
 
 Two tabs deliver the IR's commitments on explanation and the monthly decision view.
 
@@ -287,7 +291,38 @@ The table makes one weakness of the ensemble visible. Several picks were in the 
 
 The first tab also opens with the system status the IR placed on the home page: the latest decision and data date, the current market weather, the confidence state and whether the model checks passed. With these tabs, FR8 and FR9 are met, and the dashboard covers every view promised in the IR: the ranked list with its reliability state, stock explanations, portfolios, validation, provenance, limitations and the disclaimer.
 
-### 5.3.2 Live Paper-Trading Deployment
+### 5.3.2 Monthly Data Update
+
+The dashboard was first built to present results. A deployed ranking system must also take in each new month, and the user who does this is not the developer: it is an analyst or investor with LSEG access who does not know which fields, stocks or dates the model needs. The last tab, "Update the data", closes this gap. It runs the same code as the research pipeline through one module (`lab/fyp_update.py`), and it needs no command line.
+
+![Dashboard tab "Update the data"](../figures/report/dashboard/tab11.png)
+
+**Which months are needed.** The tab compares the newest month in the dashboard with today's date. A month-end is offered once its data are final, from the first United States working day after it. For example, 31 December 2026 is offered from 4 January 2027. At the time of writing the dashboard ended at 30 September 2026, so the tab listed 31 October and 30 November 2026 as waiting.
+
+**One workbook for every missing month.** The tab writes one Excel workbook that covers all the waiting months. Its formulas request every input of the 38 features with the full lookback of the earliest month, and its README sheet lists the sheets in order with the last stock code each one should return. The user runs it at the LSEG terminal and saves it. If several months were missed, one session is still enough, because each workbook is complete in itself and does not depend on earlier files.
+
+**Upload and scoring.** When the saved workbook is uploaded, the update runs without further input:
+
+1. The workbook is read once, and the list of index members is brought up to date with the joiners and leavers it contains.
+2. Each month is checked before it is scored (Table 5.14).
+3. The 38 features are built for each month with the research code, and each month is scored with the January fit of its year. Months are scored oldest first, so the record has no gaps.
+4. The picks, the explanations and the SHAP values are recomputed, and every tab shows the newest month.
+
+| Check | Rule | If it fails |
+|---|---|---|
+| Right workbook | The file was generated by the tab and starts at the first missing month | Upload refused, with the reason |
+| Workbook was run | The index sheet and the price, consensus and statement sheets can be read | Update stops; incomplete statement batches are listed and skipped |
+| Data are final | The S&P 500 total-return index reaches within four days of each month-end | That month and later months are not scored |
+| Prices complete | At least 90% of members have a price in the month's last week | That month and later months are not scored; between 90% and 99% only a warning is shown |
+| Model exists | The decision's year has a January walk-forward fit | Shown as waiting for the yearly refit; never scored |
+
+Table: Checks applied to an uploaded update workbook
+
+A month that fails a check stops the update at that month, so a later month is never scored while an earlier one is missing. The parsed data stay on the user's computer, and no orders are sent from the dashboard; trading the new picks remains the separate step in Section 5.3.3.
+
+**Limitation.** The models are refitted every January (Section 4.5.13). The refit itself is not yet part of the update, so months from January 2027 onward are shown as waiting and are not scored until it is added (Section 6.3).
+
+### 5.3.3 Live Paper-Trading Deployment
 
 The IR excluded paper trading from scope (Section 1.5.2). It was added late in the project as a deployment demonstration. It shows that the full system, from new data to orders, runs on months the model has never seen. This is something a backtest alone cannot show.
 
@@ -295,8 +330,8 @@ The IR excluded paper trading from scope (Section 1.5.2). It was added late in t
 
 **Pipeline.** Each month the pipeline runs these steps:
 
-1. A workbook generated by the project (`build_live_workbook.py`) is run at the LSEG terminal after the month ends. It requests the index changes since the last known membership and every input needed for the 38 features, with enough history for the longest lookback.
-2. The pipeline (`tools/paper_trade.py score`) parses the workbook and updates the member list with the index changes. It then checks the new data against the old, so that a stock split, for example, shows up as a price discontinuity. Finally it builds the features with exactly the research code.
+1. The update workbook from the dashboard (Section 5.3.2) is run at the LSEG terminal after the month ends. It requests the index changes since the last known membership and every input needed for the 38 features, with enough history for the longest lookback.
+2. The upload in the dashboard, or the same engine from the command line (`tools/paper_trade.py score`), parses the workbook and updates the member list with the index changes. It then checks the new data against the old, so that a stock split, for example, shows up as a price discontinuity. Finally it builds the features with exactly the research code.
 3. The pipeline scores every member with the five January-2026 models, averages their ranks, and selects the top-10 companies (one share class each) at 10% each.
 4. `plan` compares the target portfolio with the account's current positions and produces the orders: sells first, then buys, with trades under $1 skipped.
 5. `submit` sends the orders to an Alpaca paper-trading account, a simulated account with no real money (Alpaca, 2026). The user runs this step personally. The code refuses any address other than the paper-trading one, and the API keys are kept in a local file that is never committed.
@@ -322,8 +357,8 @@ This chapter evaluated the system against rules fixed before the experiments.
 - **Diagnostics:** the models' raw returns came from a high-beta tilt, not skill. After adjusting for beta, compounding and 64 trials, no strategy beat the index.
 - **Explorations:** pre-registered risk controls made the model safer but could not create the missing skill.
 - **Comparison with similar works:** the published evidence agrees that machine-learning gains are weakest among large stocks after costs.
-- **Testing:** 57 passing unit tests and the reproduction checks verify the implementation.
-- **Deployment:** the system is delivered as a plain-language dashboard and a working paper-trading pipeline.
+- **Testing:** 70 passing unit tests and the reproduction checks verify the implementation.
+- **Deployment:** the system is delivered as a plain-language dashboard that a user with LSEG access can update each month from one generated workbook, and a working paper-trading pipeline.
 
 - **Confirmation:** a single run on the untouched 2006–2015 sample, which includes the 2008 crisis, repeated every negative conclusion. It confirmed no positive claim, and it showed that the regime rules help, though not significantly, when the sample contains a slow bear market.
 

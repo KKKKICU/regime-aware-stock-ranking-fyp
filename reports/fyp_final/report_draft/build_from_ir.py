@@ -752,7 +752,7 @@ def edit_ch1(doc):
     p = doc.find("The project does not cover news sentiment")
     replace_in(p, "real-time trading, paper trading, ", "real-time trading, ", "1.5.2: paper trading removed from the exclusions")
     append_to(p, " The investigation stage also excluded paper trading. A paper-trading demonstration was added late in the project "
-                 "(Section 5.3.2). It uses a simulated broker account only and is reported as a demonstration of deployment, not as evidence of performance.",
+                 "(Section 5.3.3). It uses a simulated broker account only and is reported as a demonstration of deployment, not as evidence of performance.",
               "1.5.2: paper-trading change explained")
     p = doc.find("However, the biggest drawback is survivor selection.")
     full = ptext(p)

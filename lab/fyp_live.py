@@ -69,8 +69,11 @@ def change_log(jl: pd.DataFrame) -> pd.DataFrame:
     return e[e["change"].isin(["Joiner", "Leaver"]) & e["date"].notna()].reset_index(drop=True)
 
 
-def parse_live_workbook(path: Path, decision: pd.Timestamp) -> tuple[dict, pd.DataFrame, pd.DataFrame, list[str]]:
-    """(tables for build_panel, daily prices, change log, problems) from one live workbook."""
+def parse_live_workbook(path: Path, decision: pd.Timestamp, first: pd.Timestamp | None = None
+                        ) -> tuple[dict, pd.DataFrame, pd.DataFrame, list[str]]:
+    """(tables for build_panel, daily prices, change log, problems) from one live workbook.
+
+    `first` is the earliest month-end the workbook scores (a multi-month update workbook); None means one month."""
     sheets = li.read_workbook(path, pattern=LIVE_SHEET)
     problems: list[str] = []
     old = ff.load_tables()
@@ -100,7 +103,9 @@ def parse_live_workbook(path: Path, decision: pd.Timestamp) -> tuple[dict, pd.Da
                                     "div_gross": li._num(dv.get("Gross Dividend Amount", np.nan))})
                       .dropna(subset=["ex_date"]).reset_index(drop=True))
 
-    start = (decision.to_period("M") - (GRID_MONTHS - 1)).strftime("%Y-%m")
+    first = decision if first is None else first
+    start = (first.to_period("M") - (GRID_MONTHS - 1)).strftime("%Y-%m")
+    n_grid = GRID_MONTHS + (decision.to_period("M") - first.to_period("M")).n
     cons_cols = {"Earnings Per Share - Mean": "eps1_mean", "Earnings Per Share - Number of Estimates": "eps1_n",
                  "Earnings Per Share - Standard Deviation": "eps1_sd", "Earnings Per Share - High": "eps1_hi",
                  "Earnings Per Share - Low": "eps1_lo", "Revenue - Mean": "rev1_mean"}
@@ -111,7 +116,7 @@ def parse_live_workbook(path: Path, decision: pd.Timestamp) -> tuple[dict, pd.Da
     for name, prefix, cols in [("cons_fy1", "L6CONS", cons_cols), ("cons_fy2", "L7FY2", fy2_cols),
                                ("analyst", "L8LTG", an_cols)]:
         raw = _sheets_with(sheets, prefix, ["Date"] + list(cols), problems)
-        t[name] = li.monthly_grid(raw, start, GRID_MONTHS, cols)
+        t[name] = li.monthly_grid(raw, start, n_grid, cols)
         t[name].attrs = {}
 
     ea = _sheets_with(sheets, "L9EARN", ["Report Date", "Earnings Per Share - Actual"], problems)

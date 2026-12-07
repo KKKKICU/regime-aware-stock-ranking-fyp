@@ -25,14 +25,24 @@ LSEG workbook (30 Nov) ─► parse ─► 38 features ─► 5 models (Jan-2026
 ```
 
 ## Each month
-| Step | Who | Command |
+Everything up to the orders runs from the dashboard's **Update the data** tab (`fyp_app.py`, last tab):
+
+| Step | Who | Where |
 |---|---|---|
-| Run the live workbook at the LSEG terminal (on or after the first working day of the month) | you | see `LSEG_LIVE_SESSION.md` |
-| Parse, check, score, write `picks.csv` | Claude | `tools/paper_trade.py score --decision 2026-11-30 --workbook <file>` |
-| Show the new picks, their reasons and confidence on the dashboard | Claude | `tools/export_fyp_explain.py` |
-| Show the orders that would reach the picks (sends nothing) | either | `tools/paper_trade.py plan --decision 2026-11-30` |
-| Send the orders to the paper account | **you** | `tools/paper_trade.py submit --decision 2026-11-30 --confirm` |
+| See which month-ends are missing and download one LSEG workbook that covers all of them | you | Update tab, step 1 (or `reports/lseg_data_request/build_live_workbook.py <first> <last>`) |
+| Run the workbook at the LSEG terminal (on or after the first working day after the last month-end) and save it | you | `LSEG_LIVE_SESSION.md` |
+| Upload it: checks (every sheet read, data reach each month-end, ≥ 90% of members priced), scoring of each month in order, refresh of every dashboard tab | automatic | Update tab, step 3 (or `tools/paper_trade.py score --workbook <file> --exports`) |
+| Show the orders that would reach the newest picks (sends nothing) | either | `tools/paper_trade.py plan --decision <newest month-end>` |
+| Send the orders to the paper account | **you** | `tools/paper_trade.py submit --decision <newest month-end> --confirm` |
 | Track the account against SPY | either | `tools/paper_trade.py status` |
+
+- **Missed months:** nothing is lost. The workbook asks for every missed month-end at once, with each feature's full
+  lookback, and the months are scored oldest first. A month that fails its checks stops the update there, so no month
+  is ever skipped.
+- **Yearly refit:** the models are refitted each January. That step is not built yet, so months from January 2027 on
+  are shown as waiting for the refit and are not scored (31 Dec 2026 still is).
+- The engine is `lab/fyp_update.py` (tests: `tests.test_fyp_update`). On a fake three-month workbook built from the
+  research data (Jul–Sep 2026) it reproduces the backtest's top 10 in all three months.
 
 - **Best time to submit:** run `submit` while the US market is open (9:30–16:00 New York time).
 - **Outside market hours:** market orders queue for the next open. If Alpaca rejects fractional orders out of hours, run it again during market hours.

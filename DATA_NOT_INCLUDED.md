@@ -10,4 +10,4 @@ repository, and neither are the Alpaca paper-trading keys (`.env`; see `.env.exa
 The figures and result tables in `reports/` are aggregates. The data can be shown on request.
 
 How the data were extracted and processed is described in `reports/fyp_final/` and the notebooks in `notebooks/fyp_lseg/`.
-The FYP unit tests run without the data: `python -m unittest tests.test_fyp_pipeline tests.test_fyp_explain tests.test_fyp_shap tests.test_fyp_live tests.test_benchmark_eval tests.test_regime tests.test_sleeve` (81 tests). Older provenance tests from earlier project phases need the local artifacts and are expected to fail here.
+The FYP unit tests run without the data: `python -m unittest tests.test_fyp_pipeline tests.test_fyp_explain tests.test_fyp_shap tests.test_fyp_live tests.test_fyp_update tests.test_benchmark_eval tests.test_regime tests.test_sleeve` (94 tests). Older provenance tests from earlier project phases need the local artifacts and are expected to fail here.

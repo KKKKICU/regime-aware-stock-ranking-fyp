@@ -81,6 +81,8 @@ The screenshots below show the main functions as they stand in the repository, w
 
 ![Future-corruption (look-ahead) test (`tests/test_benchmark_eval.py`)](../figures/code/code_10_future_corruption_test.png)
 
+![Monthly update: the checks on each month of an uploaded workbook (`lab/fyp_update.py`, `check_month`)](../figures/code/code_11_update_checks.png)
+
 ## Appendix G: Respondent Demographic Profile {.unnumbered}
 
 This project is a data-analytics (CSDA) project. Its evidence comes entirely from licensed historical market data. No survey, interview or user acceptance test with human participants was conducted, so there are no respondents to profile. [[USER: If your supervisor asks for user testing of the dashboard, add the testers' profile here: pseudonym, gender, age range, occupation.]]

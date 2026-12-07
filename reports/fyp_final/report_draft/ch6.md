@@ -82,7 +82,7 @@ The index reconstruction (correlation 0.998) shows that the combined effect is s
 
 **5. A limited model search.** The models used fixed default settings, a one-month horizon and a squared-error or NDCG objective. Tuning was tested and did not help, but the search was deliberately small. Larger networks, other objectives (for example, one that penalizes beta) and longer horizons were not explored.
 
-**6. A short live record.** The paper-trading demonstration covers only one or two monthly decisions before the submission deadline. It shows that the system works end to end, but provides no evidence about performance.
+**6. A short live record and a manual refit.** The paper-trading demonstration covers only one or two monthly decisions before the submission deadline. It shows that the system works end to end, but provides no evidence about performance. The monthly update still needs a person at an LSEG terminal, and the yearly January refit is not yet part of it, so months from January 2027 cannot be scored until the refit is added.
 
 **7. Licensed data.** The LSEG data cannot be redistributed, so others cannot reproduce the exact results without their own LSEG access, even though all the code is available.
 
@@ -115,7 +115,7 @@ A live record of several years would be the strongest evidence the system can pr
 - **training objectives:** train on beta-adjusted or sector-neutral returns, or use a loss that penalizes the portfolio's volatility;
 - **horizons:** test longer horizons such as 3 or 12 months, where fundamental and analyst signals are better documented and trading costs are lower (Blitz et al., 2023).
 
-**6. Automate the live pipeline.** Automate the monthly LSEG extraction where the licence allows, add the January refit so that the pipeline continues into 2027 without manual steps, and add monitoring that alerts when live features drift away from their training distribution.
+**6. Complete the update cycle.** The dashboard already generates the monthly workbook and scores it on upload (Section 5.3.2). The next steps are to add the January refit to the same tab, with its own pre-registered checks and a logged model version, so that the system continues into 2027; to replace the terminal session with LSEG's data API where the licence allows; and to add monitoring that alerts when live features drift away from their training distribution.
 
 **7. Provide an open-data version.** Rebuild the pipeline on data that other researchers can access, such as CRSP and Compustat through WRDS, so that the results can be reproduced independently. Publish the code alongside it.
 

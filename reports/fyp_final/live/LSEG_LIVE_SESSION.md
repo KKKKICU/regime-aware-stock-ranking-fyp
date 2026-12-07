@@ -2,9 +2,14 @@
 
 There are **two workbooks** to run. Both are in `reports/lseg_data_request/terminal_workbooks/`.
 
+**Update 7 Dec 2026:** workbook 1 replaces `Live_2026-11-30_LSEG_extraction.xlsx`. It covers every month the dashboard
+is missing (31 Oct and 30 Nov) in one file, with the same sheets and longer date windows. The dashboard's
+**Update the data** tab makes this file for whatever months are missing, and reads it back when you upload it.
+The sheet table below still applies; windows now start from the earliest month (31 Oct).
+
 | # | Workbook | What it's for | Sheets | Time |
 |---|---|---|---|---|
-| 1 | `Live_2026-11-30_LSEG_extraction.xlsx` | Paper trading: scores the S&P 500 at the 30 Nov 2026 close | 74 | about 45–60 min |
+| 1 | `Update_2026-10-31_to_2026-11-30_LSEG_extraction.xlsx` | Dashboard update and paper trading: scores the S&P 500 at the 31 Oct and 30 Nov 2026 closes | 74 | about 45–60 min |
 | 2 | `Phase_C_Extra_LSEG_extraction.xlsx` | Phase C: the 2006–2015 extended sample (guide: `reports/lseg_data_request/PHASE_C_EXTRA_SESSION.md`) | 38 | about 30–45 min |
 
 **When to go:**
@@ -50,8 +55,9 @@ The windows also overlap the data we already have, for a reason: if a company sp
 5. Check each sheet: its last rows show the README's "Last RIC to expect".
 6. **Save**, then copy the file back by the usual route. Don't reopen it on a computer without LSEG before sending it, because it would recalculate to errors.
 
-## After you send the file
-I'll run these steps in order. Steps 1, 3 and 4 run on your laptop and need no LSEG data to leave it.
+## After the session
+Upload the saved file in the dashboard's **Update the data** tab (or run
+`.venv/bin/python tools/paper_trade.py score --workbook <file> --exports`). It runs these steps in order. Steps 1, 3 and 4 run on your laptop and need no LSEG data to leave it.
 
 1. **Parse and check.**
    - Every sheet is complete.

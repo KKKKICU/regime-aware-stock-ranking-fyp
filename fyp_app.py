@@ -4,7 +4,9 @@ Audience: people without a finance or ML background. Every number comes from pre
 (reports/fyp_final/RESULTS.md). The app only reads reports/fyp_final/dashboard/: monthly.csv from
 tools/export_fyp_dashboard.py, and the explanation and "this month" files (picks, contributions, surrogate, importance,
 this_month.json, pick_history, extra_indicators) from tools/export_fyp_explain.py, and the SHAP files (shap_*) from
-tools/export_fyp_shap.py. Research display only, not investment advice.
+tools/export_fyp_shap.py. The "Update the data" tab is the one place that writes: it builds the LSEG workbook for the
+missing month-ends, scores an uploaded workbook with lab/fyp_update.py and reruns those two exports.
+Research display only, not investment advice.
 
 Run: .venv/bin/python -m streamlit run fyp_app.py --server.port 8504 --server.headless true
 """
@@ -303,7 +305,7 @@ st.caption(f"Final-year project · results from {PERIOD} ({len(M)} months), test
 
 tabs = st.tabs(["The answer", "This month's picks", "How it works", "Why these picks?", "Your money over time",
                 "Risk vs reward", "Why it didn't win", "Making it safer", "Can you trust a pick?",
-                "Was it a fair test?"])
+                "Was it a fair test?", "Update the data"])
 
 # ------------------------------------------------------------------------------------------------ 1 answer
 with tabs[0]:
@@ -1103,3 +1105,130 @@ like insurance: useful in long, slow crashes, costly in quick ones.
 """)
     st.caption("Data: LSEG price, dividend, fundamental and analyst data; S&P 500 total-return index; 3-month US "
                "Treasury bill rate from FRED. Full method and numbers: reports/fyp_final/RESULTS.md.")
+
+# ------------------------------------------------------------------------------------------------ 11 update
+UPLOADS = ROOT / "data/lseg/live/_uploads"      # git-ignored: vendor data stay on this computer
+
+
+def _fmt(d) -> str:
+    return f"{pd.Timestamp(d):%-d %b %Y}"
+
+
+with tabs[10]:
+    st.subheader("Bring the dashboard up to date")
+    st.markdown("""
+For someone with **LSEG Workspace** access. The model decides once a month, at the month-end close, so updating
+means fetching the month-ends the dashboard has not seen yet. Three steps, about an hour at the terminal:
+
+1. **Download** the workbook below. It already holds every formula, the list of stocks and the right dates.
+2. **Run it** at the LSEG terminal and save it.
+3. **Upload** the saved file here. The checks, the scoring and the refresh of every tab then run by themselves.
+""")
+    try:
+        from lab import fyp_update as fu
+        due = fu.months_due()
+    except Exception as err:   # e.g. a copy of the code without the licensed LSEG panel
+        due = None
+        st.info(f"Updating needs the local LSEG data panel, which is not on this computer ({type(err).__name__}).",
+                icon=":material/info:")
+    if due:
+        ready, blocked = due["ready"], due["blocked"]
+        waiting = ", ".join(_fmt(d) for d in ready + blocked) or "none"
+        status = [("Latest month in the dashboard", _fmt(due["last"]), f"from the {due['source']}"),
+                  ("Months waiting", str(len(ready) + len(blocked)), waiting),
+                  ("Next month-end available", _fmt(due["next_final"]),
+                   "LSEG month-end values are final from the first working day after the month-end")]
+        for col, (t, v, d) in zip(st.columns(3), status):
+            col.html(f'<div class="kpi"><div class="lab">{t}</div><div class="val" style="font-size:1.25rem">{v}</div>'
+                     f'<div class="note">{html.escape(d)}</div></div>')
+        st.write("")
+        if blocked:
+            st.warning(f"{', '.join(_fmt(d) for d in blocked)}: the models are refitted every January, and the "
+                       f"January {blocked[0].year} refit is not built yet, so these months cannot be scored here. "
+                       "Months before them still can.", icon=":material/event_busy:")
+        if not ready:
+            st.success("The dashboard is up to date. Come back on or after " + _fmt(due["next_final"]) + ".",
+                       icon=":material/check_circle:")
+        else:
+            st.markdown(f"#### Step 1: download the LSEG workbook for {len(ready)} month-end(s)")
+            st.caption(", ".join(_fmt(d) for d in ready) + ". One workbook covers them all, so one trip to the "
+                       "terminal is enough even if several months were missed.")
+            key = tuple(str(d.date()) for d in ready)
+            if st.session_state.get("wb_key") != key:
+                if st.button("Prepare the workbook", icon=":material/table_view:"):
+                    with st.spinner("Writing the formulas..."):
+                        st.session_state["wb"] = fu.workbook_bytes(ready)
+                        st.session_state["wb_key"] = key
+                    st.rerun()
+            else:
+                name, data = st.session_state["wb"]
+                st.download_button(f"Download {name}", data, file_name=name, icon=":material/download:",
+                                   mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+            st.markdown("#### Step 2: run it at the LSEG terminal")
+            st.markdown("""
+- Open it in Excel with LSEG Workspace signed in, and click **Enable Editing**. Nothing runs on opening.
+- Run sheet **L1JL first** (it lists the stocks that joined or left the index): click cell A1, press **F2**, then
+  **Enter**, and wait until it finishes.
+- Run every other sheet the same way. The README sheet lists them in order with the last stock code each should end on.
+- **Save** the file. Don't reopen it on a computer without LSEG before uploading, or the formulas recalculate to errors.
+""")
+            st.markdown("#### Step 3: upload the saved workbook")
+            up = st.file_uploader("LSEG workbook (.xlsx)", type=["xlsx"], label_visibility="collapsed")
+            if up is not None:
+                UPLOADS.mkdir(parents=True, exist_ok=True)
+                path = UPLOADS / Path(up.name).name
+                path.write_bytes(up.getvalue())
+                try:
+                    months = fu.workbook_months(path)
+                except Exception as err:
+                    months = []
+                    st.error(str(err), icon=":material/error:")
+                todo = [d for d in months if d in ready]
+                if months and not todo:
+                    st.error(f"This workbook covers {', '.join(_fmt(d) for d in months)}, which are already in the "
+                             "dashboard. Download the workbook from step 1.", icon=":material/error:")
+                elif todo and todo[0] != ready[0]:
+                    st.error(f"This workbook starts at {_fmt(todo[0])}, but {_fmt(ready[0])} comes first. Download "
+                             "the workbook from step 1 so no month is skipped.", icon=":material/error:")
+                elif todo:
+                    st.caption(f"Ready to score {', '.join(_fmt(d) for d in todo)}. Takes about a minute per month.")
+                    if st.button("Check and score", type="primary", icon=":material/play_arrow:"):
+                        with st.status("Updating the dashboard...", expanded=True) as box:
+                            try:
+                                rep = fu.run_update(path, todo, progress=st.write)
+                            except Exception as err:
+                                rep = None
+                                box.update(label="The update stopped", state="error")
+                                st.error(f"{type(err).__name__}: {err}")
+                            if rep:
+                                ok = [m for m in rep["months"] if m["status"] == "scored"]
+                                bad = [m for m in rep["months"] if m["status"] != "scored"]
+                                exp_ok = all(v == "ok" for v in (rep["exports"] or {}).values())
+                                state = "complete" if ok and not bad and exp_ok else "error"
+                                box.update(label=f"{len(ok)} of {len(todo)} month(s) scored", state=state)
+                        if rep:
+                            st.session_state["last_update"] = rep
+                            st.cache_data.clear()
+            rep = st.session_state.get("last_update")
+            if rep:
+                for m in rep["months"]:
+                    with st.container(border=True):
+                        st.markdown(f"**{_fmt(m['decision'])}: {m['status']}**")
+                        for e in m["errors"]:
+                            st.error(e, icon=":material/error:")
+                        for w in m["warnings"]:
+                            st.caption("Note: " + w)
+                        if m.get("picks"):
+                            st.dataframe(pd.DataFrame(m["picks"]), hide_index=True, use_container_width=True)
+                for name, res in (rep["exports"] or {}).items():
+                    if res != "ok":
+                        st.error(f"Refreshing the dashboard failed in {name}:\n\n{res}")
+                if rep["parse_problems"]:
+                    st.caption("Sheets that could not be read (skipped): " + "; ".join(rep["parse_problems"]))
+                if st.button("Show the updated dashboard", icon=":material/refresh:"):
+                    st.session_state.pop("last_update", None)
+                    st.rerun()
+    st.caption("The workbook's data stay on this computer (data/lseg/live/, never uploaded anywhere). Orders are not "
+               "sent from here: to trade the new picks on the Alpaca paper account, run "
+               "`tools/paper_trade.py plan` and then `submit` for the newest month.")

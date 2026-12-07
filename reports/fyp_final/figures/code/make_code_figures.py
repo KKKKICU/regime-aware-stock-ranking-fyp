@@ -28,6 +28,7 @@ FUNCS = [
     ("code_08_reliability_indicators", "lab/fyp_rq.py", "reliability_indicators", None),
     ("code_09_shap_values", "lab/fyp_shap.py", "shap_values", None),
     ("code_10_future_corruption_test", "tests/test_benchmark_eval.py", "test_features_ignore_future_prices", None),
+    ("code_11_update_checks", "lab/fyp_update.py", "check_month", None),
 ]
 
 

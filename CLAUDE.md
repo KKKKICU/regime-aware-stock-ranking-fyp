@@ -26,6 +26,8 @@ Report (IR) is the academic contract.
   Tests: `.venv/bin/python -m unittest tests.test_regime tests.test_sleeve tests.test_benchmark_eval`
 - Live paper trading (Alpaca paper, monthly): `tools/paper_trade.py check|roundtrip|score|plan|submit|status`;
   guide `reports/fyp_final/live/README.md`, tests `tests.test_fyp_live`. The user runs `submit`; keys live in `.env`.
+- Monthly data update: `fyp_app.py` tab "Update the data" (engine `lab/fyp_update.py`, tests `tests.test_fyp_update`):
+  builds one LSEG workbook for every missing month-end, scores an uploaded one, reruns the dashboard exports.
 
 ## Data facts (verified 2026-11-24)
 - Source: `data/lseg/snapshots/66d5c0c2d8af723b0ad2/staging.sqlite` (tables `prices`, `benchmark`, `reference`).

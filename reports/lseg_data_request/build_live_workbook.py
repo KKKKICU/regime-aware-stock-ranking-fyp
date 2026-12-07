@@ -11,7 +11,8 @@ The workbook asks for everything the ensemble needs to score the S&P 500 at one 
 All field codes and parameters are the ones already verified on the user's account
 (build_terminal_workbooks.py, COVERAGE_TEST_RESULTS.md). The only new item is the optional chain cross-check.
 
-Usage: .venv/bin/python reports/lseg_data_request/build_live_workbook.py [decision YYYY-MM-DD]   (default 2026-11-30)
+Usage: .venv/bin/python reports/lseg_data_request/build_live_workbook.py [first YYYY-MM-DD] [last YYYY-MM-DD]
+(default 2026-11-30; with two dates, one workbook covers every month-end from first to last)
 """
 from __future__ import annotations
 
@@ -37,23 +38,39 @@ COLS = dict(btw.COLS, CHAIN="Instrument, Company Common Name (2)")
 FIELDS = dict(btw.F, CHAIN="TR.CommonName")
 
 
-def windows(decision: pd.Timestamp) -> dict[str, str]:
-    """Request parameters. Start dates give every feature its full lookback before the decision."""
+def windows(decision: pd.Timestamp, first: pd.Timestamp | None = None) -> dict[str, str]:
+    """Request parameters for the month-ends `first` .. `decision` (one month when `first` is None).
+
+    Start dates give the earliest month-end every feature's full lookback; end dates reach the latest month-end."""
+    first = decision if first is None else first
     end = decision.strftime("%Y-%m-%d")
-    m6 = (decision.to_period("M") - 5).to_timestamp(how="end").strftime("%Y-%m-%d")   # 6 monthly snapshots
+    m6 = (first.to_period("M") - 5).to_timestamp(how="end").strftime("%Y-%m-%d")   # 6 snapshots before the first
     return {
         "JL": f"IC=B SDate={(BASE_MEMBERSHIP - pd.offsets.MonthBegin(1)).strftime('%Y-%m-%d')} EDate={end}",
-        "IDX": f"SDate={(decision - pd.DateOffset(months=23)).strftime('%Y-%m-01')} EDate={end} Frq=D",
-        "PX": f"SDate={(decision - pd.DateOffset(months=15)).strftime('%Y-%m-01')} EDate={end} Frq=D",
-        "TRM": f"SDate={(decision - pd.DateOffset(months=17)).strftime('%Y-%m-01')} EDate={end} Frq=M",
-        "DIV": f"SDate={(decision - pd.DateOffset(months=17)).strftime('%Y-%m-01')} EDate={end}",
+        "IDX": f"SDate={(first - pd.DateOffset(months=23)).strftime('%Y-%m-01')} EDate={end} Frq=D",
+        "PX": f"SDate={(first - pd.DateOffset(months=15)).strftime('%Y-%m-01')} EDate={end} Frq=D",
+        "TRM": f"SDate={(first - pd.DateOffset(months=17)).strftime('%Y-%m-01')} EDate={end} Frq=M",
+        "DIV": f"SDate={(first - pd.DateOffset(months=17)).strftime('%Y-%m-01')} EDate={end}",
         "CONS": f"Period=FY1 SDate={m6} EDate={end} Frq=M",
         "FY2": f"Period=FY2 SDate={m6} EDate={end} Frq=M",
         "LTG": f"SDate={m6} EDate={end} Frq=M",
-        "EARN": f"Period=FQ0 SDate={(decision - pd.DateOffset(months=29)).strftime('%Y-%m-01')} EDate={end} Frq=FQ",
-        "FUND": btw.QO.format(f"SDate={(decision - pd.DateOffset(months=35)).strftime('%Y-%m-01')} EDate={end}"),
+        "EARN": f"Period=FQ0 SDate={(first - pd.DateOffset(months=29)).strftime('%Y-%m-01')} EDate={end} Frq=FQ",
+        "FUND": btw.QO.format(f"SDate={(first - pd.DateOffset(months=35)).strftime('%Y-%m-01')} EDate={end}"),
         "CHAIN": "",
     }
+
+
+HOW = [
+    "HOW TO RUN",
+    "1. Open in Excel with LSEG Workspace signed in. If a yellow bar says 'Enable Editing', click it.",
+    "2. This file is in MANUAL calculation mode, so nothing runs on opening (opening everything at once can hang LSEG).",
+    "3. Go to a sheet, click cell A1, press F2 then Enter. That one request runs. Wait until it finishes.",
+    "4. Check the last rows show the 'Last RIC' listed below. Tick 'Done'. Then move to the next sheet.",
+    "5. Save, then upload the saved file in the dashboard's 'Update the data' tab. The values stored in the file are read;",
+    "   do NOT reopen it on a computer without LSEG Workspace first (formulas would recalculate to errors).",
+    "6. If a sheet sticks on 'Retrieving...' for more than ~10 minutes, note it in 'Notes' and move on.",
+]
+META_SHEET = "META"
 
 
 # (sheet prefix, step label, field-set key, window key); run per batch and once for joiners
@@ -71,8 +88,8 @@ PER_STOCK = [
 ]
 
 
-def specs(decision: pd.Timestamp, rics: list[str]) -> list[dict]:
-    w = windows(decision)
+def specs(decision: pd.Timestamp, rics: list[str], first: pd.Timestamp | None = None) -> list[dict]:
+    w = windows(decision, first)
     n = len(rics)
     batches = [(b + 1, 2 + 100 * b, min(101 + 100 * b, n + 1)) for b in range((n + 99) // 100)]
     out = [
@@ -103,25 +120,35 @@ def data_rics(members: list[str]) -> list[str]:
     return list(members) + sibs
 
 
-def build(decision: pd.Timestamp) -> Path:
+def month_ends(first: pd.Timestamp, last: pd.Timestamp) -> list[pd.Timestamp]:
+    return list(pd.period_range(first.to_period("M"), last.to_period("M"), freq="M").to_timestamp(how="end").normalize())
+
+
+def make_workbook(decisions: list[pd.Timestamp]) -> Workbook:
+    """One workbook that scores every month-end in `decisions` (consecutive months, oldest first)."""
+    decisions = sorted(pd.Timestamp(d) for d in decisions)
+    first, last = decisions[0], decisions[-1]
+    assert decisions == month_ends(first, last), "decisions must be consecutive month-ends"
     mem = ff.load_membership()
     members = sorted(mem.loc[mem.decision == BASE_MEMBERSHIP, "ric"])
     rics = data_rics(members)
-    sp = specs(decision, rics)
+    sp = specs(last, rics, first)
+    span = f"{first.date()}" if first == last else f"{first.date()} to {last.date()}"
     wb = Workbook()
     ws = wb.active
     ws.title = "README"
     bold = Font(bold=True)
     r = 1
-    ws.cell(r, 1, f"LSEG extraction workbook: live paper-trading decision {decision.date()}").font = Font(bold=True, size=14)
+    ws.cell(r, 1, f"LSEG update workbook: month-ends {span}").font = Font(bold=True, size=14)
     notes = [
-        f"Scores the S&P 500 at the {decision.date()} close. {len(members)} known members (+{len(rics) - len(members)} same-company codes) in {len(sp) - 14} batch sheets, plus the joiner sheets.",
+        f"Scores the S&P 500 at {len(decisions)} month-end close(s): {', '.join(str(d.date()) for d in decisions)}.",
+        f"{len(members)} known members (+{len(rics) - len(members)} same-company codes) in batch sheets, plus the joiner sheets.",
         "ORDER: run L1JL first. The '_jn' sheets read new codes from L1JL column C, so run them only after L1JL finishes.",
         "If a '_jn' sheet shows an error, or L1JL lists no joiners, skip the '_jn' sheets and write that in Notes.",
         "L1CH is an optional cross-check. If it errors, skip it.",
-        f"Run it on or after the first working day after {decision.date()}, so the month-end data are final.",
+        f"Run it on or after the first working day after {last.date()}, so the month-end data are final.",
     ]
-    for line in notes + [""] + btw.HOW:
+    for line in notes + [""] + HOW:
         c = ws.cell(r := r + 1, 1, line)
         if line == "HOW TO RUN":
             c.font = bold
@@ -144,15 +171,32 @@ def build(decision: pd.Timestamp) -> Path:
     for s in sp:
         sh = wb.create_sheet(s["sheet"])
         sh.cell(1, 1, s["formula"]).alignment = Alignment(wrap_text=False)
+    meta = wb.create_sheet(META_SHEET)          # read back on upload: which month-ends this file scores
+    meta.append(["decision"])
+    for d in decisions:
+        meta.append([str(d.date())])
+    meta.sheet_state = "hidden"
     wb.calculation = CalcProperties(calcMode="manual", fullCalcOnLoad=False, calcOnSave=False)
-    path = btw.OUT / f"Live_{decision.date()}_LSEG_extraction.xlsx"
-    wb.save(path)
+    return wb
+
+
+def filename(decisions: list[pd.Timestamp]) -> str:
+    first, last = min(decisions), max(decisions)
+    return (f"Live_{last.date()}_LSEG_extraction.xlsx" if first == last
+            else f"Update_{first.date()}_to_{last.date()}_LSEG_extraction.xlsx")
+
+
+def build(*decisions: pd.Timestamp) -> Path:
+    decisions = sorted(pd.Timestamp(d) for d in decisions)
+    decisions = month_ends(decisions[0], decisions[-1])
+    path = btw.OUT / filename(decisions)
+    make_workbook(decisions).save(path)
     return path
 
 
 if __name__ == "__main__":
-    d = pd.Timestamp(sys.argv[1] if len(sys.argv) > 1 else "2026-11-30")
-    p = build(d)
+    ds = [pd.Timestamp(a) for a in sys.argv[1:]] or [pd.Timestamp("2026-11-30")]
+    p = build(*ds)
     print(f"wrote {p}")
-    for k, v in windows(d).items():
+    for k, v in windows(max(ds), min(ds)).items():
         print(f"  {k:5s} {v}")

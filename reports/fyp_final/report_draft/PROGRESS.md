@@ -26,7 +26,7 @@ Drafted 2026-11-30 while the user slept, at the user's request ("write the docum
 - [ ] Rewrite §3.3, §3.5 and Chapters 4–6 in your own words: they are AI-drafted.
 - [ ] Redraw the 3 diagrams in draw.io (`figures/diagrams/*.drawio` are editable starting points). The briefing says AI-drawn diagrams score 0.
 - [ ] Two LSEG terminal screenshots (§4.2.2) at your next session.
-- [ ] The live paper-trading result ([[LIVE]] in §5.3.2), after the LSEG run.
+- [ ] The live paper-trading result ([[LIVE]] in §5.3.3), after the LSEG run.
 - [ ] Log sheets for meetings 4–6 (Appendix C).
 - [ ] Check the actual dates (§1.8.2, Appendix E).
 - [ ] Turnitin pages (Appendix H).
@@ -59,7 +59,7 @@ Install the library first if needed: run `npm install docx` in a scratch folder.
 
 ## Placeholders (highlighted yellow in Word)
 - `[[PHASE C …]]`: none left. The confirmation was run once on 30 Nov 2026; results are in §5.2.6, the abstract, §5.4 and Chapter 6.
-- `[[LIVE …]]`: the first paper-trading decision, report §5.3.2.
+- `[[LIVE …]]`: the first paper-trading decision, report §5.3.3.
 - `[[IF BUILT …]]`: none left. The two dashboard views were built on 30 Nov, and Chapters 3–6 now report Objective 4 as achieved (new section 4.5.13; tabs described in 5.3.1).
 - `[[USER …]]`: only you can supply these:
   - cover page and forms;
