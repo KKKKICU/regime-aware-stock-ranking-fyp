@@ -60,8 +60,3 @@ Results of 1–3 on 2026-11-29: all passed (`check_results.json`).
 - `orders_plan.csv` and `orders_submitted.json`: what was sent and the broker's order ids and fills.
 - `LOG.md`: dates the workbook was run and parsed, when orders were sent, any deviation.
 - Afterwards, `status` records the paper account value against SPY from the entry date.
-
-## Who does what
-- Claude writes and tests the code, parses the workbook, and produces the picks and the order plan.
-- **The user** creates the Alpaca paper account, keeps the API keys in a local `.env` (git-ignored), and runs the
-  `submit` step themselves.
