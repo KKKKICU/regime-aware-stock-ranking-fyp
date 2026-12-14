@@ -74,6 +74,78 @@ The remaining steps need the licensed LSEG data (see `DATA_NOT_INCLUDED.md`).
 Every strategy was pre-registered in `reports/fyp_final/PROTOCOL.md` before it was run, and every variant tried is
 counted in `reports/fyp_final/EXPLORATION_LOG.md`. The main findings are in `reports/fyp_final/RESULTS.md`.
 
+## Paper trading with Alpaca (step by step)
+
+The live demonstration sends the model's monthly picks to an Alpaca **paper** account: simulated trading with
+virtual money. The client in `lab/alpaca_paper.py` only talks to `https://paper-api.alpaca.markets` and refuses
+any other address, so it cannot place a real trade. Only stock symbols and dollar amounts are sent to Alpaca; the
+LSEG data never leave the computer.
+
+### 1. One-off setup
+
+1. **Create an Alpaca account** at [alpaca.markets](https://alpaca.markets) (sign up with an email address; no
+   funding is needed). Every account comes with a paper trading account holding $100,000 of virtual money.
+2. **Generate paper API keys.** In the Alpaca dashboard, switch to the **Paper** account, open **API Keys** and
+   click **Generate**. Copy the key ID and the secret; the secret is shown only once.
+3. **Add the keys to `.env`.**
+   ```bash
+   cp .env.example .env
+   ```
+   Open `.env` and paste the two values after `APCA_API_KEY_ID=` and `APCA_API_SECRET_KEY=`. Leave
+   `APCA_API_BASE_URL` as the paper address. `.env` is git-ignored; never commit it or share the keys.
+4. **Test the connection** (read-only, places no orders):
+   ```bash
+   .venv/bin/python tools/paper_trade.py status
+   ```
+   A new account shows `paper equity $100,000.00` and no positions.
+5. **Check the live code path** against the backtest (needs the licensed data, no broker):
+   ```bash
+   .venv/bin/python tools/paper_trade.py check
+   ```
+   It rebuilds one historical month with the live code and confirms that the features, the model scores and the
+   top 10 are the same as in the research pipeline.
+
+### 2. Every month
+
+The model makes one decision a month, at the month-end close, and holds for a month. No real-time data are needed.
+
+1. **Make the LSEG workbook.** After a month ends, open the dashboard's **Update the data** tab, which lists the
+   month-ends not yet scored and downloads one workbook covering all of them. Without the dashboard:
+   `.venv/bin/python reports/lseg_data_request/build_live_workbook.py <first month-end> <last month-end>`.
+2. **Run it at an LSEG Workspace terminal** on or after the first working day after the month-end, so the month-end
+   values are final, and save it. `reports/fyp_final/live/LSEG_LIVE_SESSION.md` explains each sheet.
+3. **Score it.** Upload the saved workbook in the Update tab, or run
+   ```bash
+   .venv/bin/python tools/paper_trade.py score --workbook <saved file> --exports
+   ```
+   The workbook is checked first (every sheet read, data reaching each month-end, at least 90% of members priced).
+   Each month is then scored oldest first with the five models from the January fit: their percentile ranks are
+   averaged and the top 10 companies get 10% each. The picks go to `reports/fyp_final/live/<month-end>/picks.csv`.
+4. **Preview the orders** (sends nothing):
+   ```bash
+   .venv/bin/python tools/paper_trade.py plan --decision <month-end, e.g. 2026-11-30>
+   ```
+   It reads the paper account and lists the orders that move the holdings to the new picks: sells first, then buys,
+   as dollar-amount (fractional) market orders. Trades under $1 are skipped.
+5. **Send the orders**, preferably while the US market is open (9:30–16:00 New York time):
+   ```bash
+   .venv/bin/python tools/paper_trade.py submit --decision <month-end> --confirm
+   ```
+   Orders sent outside market hours wait for the next open. Each order has an id made from the month-end, the symbol
+   and the action, so running `submit` twice never places the same order twice.
+6. **Track the result** against SPY:
+   ```bash
+   .venv/bin/python tools/paper_trade.py status
+   ```
+
+Notes:
+- **Missed months** are not lost: the next workbook asks for every missing month-end, and they are scored in order.
+  A month that fails its checks stops the update there, so no month is skipped.
+- **Yearly refit:** the models are refitted each January. The refit is not automated yet, so month-ends from
+  January 2027 on are shown as waiting and are not scored.
+- The full rules of the demonstration are in `reports/fyp_final/live/PROTOCOL.md`. A few weeks of paper trading
+  are a demonstration that the system runs, not evidence that it performs.
+
 ## Data
 
 Market data come from LSEG Workspace under the university's licence and are not included. See
