@@ -4,10 +4,11 @@
 
 **Notebooks:** `notebooks/fyp_lseg/05_rq1_ranking` (RQ1), `06_rq2_regime` (RQ2), `07_rq3_reliability` (RQ3),
 `08_diagnostics` (§9 A1 diagnostics), `09_explorations_risk` (§9 A2 explorations),
-`10_explorations_model_risk` (§9 A3 explorations).
+`10_explorations_model_risk` (§9 A3 explorations), `11_regime_system` (§9 A4, the regime rule on the ensemble).
 
 **Variant count:** 44 before Protocol 2; 51 after RQ1 (+7); 57 after RQ2 (+6); 58 after RQ3 (+1); 61 after
-explorations E7–E9 (+3); **64** after E10, E11, E3 (+3).
+explorations E7–E9 (+3); 64 after E10, E11, E3 (+3); **66** after E12, E13 (+2, post-hoc, 2026-12-08). All 8
+exploration slots are used.
 
 ## RQ1: ranking comparison (`dev/scores_rq1.parquet`, run once 2026-11-29, 186 s)
 - **Bug fix (F → F2):** fiscal-year-roll contamination affected 30.1% of revisions and 57% of the largest decile on
@@ -164,6 +165,33 @@ Pre-registered in commit `bb8a516` (tag `pre-a3-2026-11-29`) before the run. Bas
 - **Reading:** risk control makes the model safer at no cost in Sharpe, but cannot create the alpha it lacks (A1).
   Combining E10 and E11 was not pre-registered and was not run.
 
+## Explorations E12, E13: the regime rule on the ensemble, i.e. the whole regime-aware system (§9 A4, notebook 11, run once 2026-12-08; +2 variants → 66)
+Pre-registered in commit `9f49865` (tag `pre-a4-2026-12-08`) before the run. **Post-hoc:** added after the RQ2, A2 and
+A3 results were seen (the student asked why the regime rule was never applied to the main model). Base = ENS-F2
+top-10, equal weight, fully invested; R1 and R2 are RQ2's exposure series, unchanged. Development sample only (the
+Phase C confirmation is not repeated).
+
+| Series | CAGR | Vol | Sharpe | Sortino | Max DD | Avg exposure | β | α/yr (t) | ΔSharpe vs base [90% CI] | vs base | vs index |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| S&P 500 TR | 16.3% | 17.0% | 0.82 | 1.27 | −23.8% | 1.00 | 1 | — | — | — | — |
+| Ensemble top-10 (base) | 19.6% | 32.7% | 0.62 | 1.18 | −36.5% | 1.00 | 1.61 | −2.2% (−0.4) | — | — | — |
+| **E12 regime-aware system (ENS + R1)** | 13.7% | 24.1% | 0.53 | 0.94 | −27.4% | 0.90 | 1.12 | −2.7% (−0.6) | −0.08 [−0.26, +0.06] | no improvement | no improvement |
+| E13 ENS + R2 | 11.0% | 23.6% | 0.45 | 0.70 | −31.0% | 0.89 | 1.12 | −5.1% (−1.3) | −0.17 [−0.38, +0.01] | no improvement | no improvement |
+
+- **Safer, but less return per unit of risk.** E12 cut volatility by 8.6 points and the worst drawdown by 9.1 points;
+  COVID −23% vs −37% (index −24%), 2022 −26% vs −32%. Growth fell from 19.6% to 13.7% a year ($10,000 → $26,700 vs
+  $39,400; index $31,900). vs the index: ΔSharpe −0.28 [−0.80, +0.07]; E13 −0.37 [−0.74, −0.12].
+- **Why:** in R1's 18 below-average months the ensemble returned **+6.4%** a month on average (+0.8% in the other
+  74), with volatility 16% vs 7%. The flagged months were mostly rebounds, and high-beta stocks rebound hardest (April
+  2020 +47%, January 2023 +23%).
+- **By half:** E12 led both the model and the index in 2019-01 → 2022-10 (Sharpe 0.73 vs 0.68 and 0.66) and lagged
+  far in 2022-11 → 2026-08 (0.27 vs 0.56 and 1.12).
+- 5 or 25 bps change no verdict. DSR (N = 66) 0.17 (E12), 0.13 (E13). Excess vs equal-weight members +2.1%/yr (t 0.4).
+- **Reading:** the full system behaves as RQ2 found for the other bases: the regime layer is insurance, cutting
+  drawdowns at a cost in return, and in a sample of fast V-shaped recoveries it cost more than it saved. It fits an
+  investor whose main concern is the worst loss, not one maximising return per unit of risk. Whether it helps in a
+  slow bear market (2008) on the ensemble is untested.
+
 ## Confirmation on Phase C, 2006–2015 (Protocol 2 §6, run once 2026-11-30)
 Code: `lab/phase_c.py`, `tools/run_phase_c.py` (stages build → quality → confirm). Outputs: `phase_c/`. Confirmation
 runs are replications: **0 new variants, the count stays 64.** Nothing was promoted from the explorations (C4 empty).
@@ -276,3 +304,7 @@ though not significantly.
   - the refitted 2026 models reproduce the stored scores (max difference 4e-16);
   - the top-10 for 2026-08-31 equals the backtest's;
   - a parser round-trip through a workbook in LSEG's layout reproduces every feature.
+- Live decisions (2026-12-08): 2026-10-31 and 2026-11-30 scored from one LSEG workbook, no errors or warnings.
+  2026-10-31 was not traded (superseded). 2026-11-30 is the first traded decision, entering six trading sessions late
+  (orders submitted 2026-12-09 12:50 MYT, queued for the 2026-12-09 open, not 2026-12-01) because the workbook could only be run on 2026-12-08: a recorded deviation, see
+  `live/2026-11-30/LOG.md`. With the 16 Dec deadline the record covers about a week; no performance claim is made.

@@ -51,6 +51,7 @@ def main() -> None:
     dec_session = panel.groupby("decision")["dec_session"].first().to_dict()
     e11_x = rq.risk_matched_exposure(close, level, rq.topk_holdings(panel, ens, 10), dec_session).loc[win.index, "exposure"]
     r1_x = rq.r1_exposure(level, list(win.index))
+    r2_x = rq.r2_exposure(level, list(win.index))
 
     top10 = {"MOM": "mom", "MLP_F2": "mlp", "XGB_F2": "xgb", "RF_F2": "rf", "LMART_F2": "lmart",
              "RIDGE_F2": "ridge", "MOMRISK": "momrisk", "ENS_F2": "ensemble"}
@@ -61,6 +62,9 @@ def main() -> None:
     R["e11"] = rq.weighted_portfolio(panel, ens, 10, cash, x=e11_x)["ret"]
     R["e7"] = rq.overlay_portfolio(panel, -test["vol63"], 10, None, cash)["ret"]
     R["spx_r1"] = rq.overlay_index(spx, r1_x, cash)
+    # §9 A4 (E12, E13): the regime rule on the ensemble, i.e. the whole regime-aware system
+    R["ens_r1"] = rq.overlay_portfolio(panel, ens, 10, r1_x, cash)["ret"]
+    R["ens_r2"] = rq.overlay_portfolio(panel, ens, 10, r2_x, cash)["ret"]
     m = pd.DataFrame({k: v.loc[win.index] for k, v in R.items()})
     assert m.notna().all().all() and len(m) == 92
     # RQ3 confidence state of each month's recommendation (same construction as notebook 07)

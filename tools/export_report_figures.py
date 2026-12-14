@@ -1,4 +1,4 @@
-"""Export the report figures for FYP Chapters 4 and 5 (reports/fyp_final/REPORT_OUTLINE.md).
+"""Export the figures for Chapters 4 and 5 of the FYP report.
 
 Reads only stored data and results (the modelling panel, the index file, the dev/ result tables and the dashboard
 monthly series). It recomputes nothing that could change a reported number, and checks the recomputed ones against
@@ -424,7 +424,8 @@ def fig_rq2(m, out, made):
 def fig_risk_map(m, out, made):
     names = {"spx": "S&P 500 TR", "ew": "Equal weight", "spx_r1": "Index + R1", "momrisk": "Momentum-risk",
              "ridge": "Ridge", "rf": "RF", "xgb": "XGB", "lmart": "LambdaMART", "mlp": "MLP", "ensemble": "Ensemble",
-             "mom": "Momentum", "e7": "E7 low-vol", "e10": "E10 inv-vol", "e11": "E11 index-risk"}
+             "mom": "Momentum", "e7": "E7 low-vol", "e10": "E10 inv-vol", "e11": "E11 index-risk",
+             "ens_r1": "E12 regime system", "ens_r2": "E13 ENS + R2"}
     rf = m.set_index("decision").cash
     met = pd.DataFrame({k: rq.metrics(m.set_index("decision")[k], rf) for k in names}).T
     assert abs(met.loc["spx", "Sharpe"] - 0.82) < 0.01 and abs(met.loc["spx", "CAGR"] - 0.163) < 0.002, met.loc["spx"]
@@ -446,8 +447,8 @@ def fig_risk_map(m, out, made):
         ax.set_ylabel("Sharpe ratio (excess over T-bills)")
         _grid(ax, "both")
         ax.set_title("Every strategy tried, 2019–2026: none sits above the index's Sharpe line")
-        _source(fig, "Monthly net returns after 10 bps costs, 92 months. 64 variants were tried in total; the "
-                     "deflated Sharpe of the best is 0.11.")
+        _source(fig, "Monthly net returns after 10 bps costs, 92 months. 66 variants were tried in total (E12, E13 "
+                     "post-hoc); at the A1 diagnostic (58 trials) the deflated Sharpe of the best was 0.11.")
         _save(fig, out, "fig5_05_risk_reward_map", made)
     return met
 

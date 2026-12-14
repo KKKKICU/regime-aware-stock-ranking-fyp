@@ -1,0 +1,4 @@
+comparison,NDCG@10 diff,NW t (NDCG),rank IC diff,NW t (IC),verdict,development verdict,same signs as development,confirmed
+LMART_FC − MOMRISK,0.07854,2.62895,-0.03162,-0.80056,not distinguishable,not distinguishable,False,False
+LMART_FC − RIDGE_FC,0.05422,2.10110,-0.01359,-0.84273,not distinguishable,not distinguishable,False,False
+RIDGE_FC − MOMRISK,0.02432,0.81424,-0.01803,-0.65341,not distinguishable,not distinguishable,False,False

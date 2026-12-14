@@ -312,3 +312,43 @@ Improving the base without beating the index is reported as a development findin
 
 **Run once:** notebook `10_explorations_model_risk`, outputs `dev/expl_a3_*.csv`, a row each in `EXPLORATION_LOG.md`.
 Nothing in A3 changes §2–§7, the RQ answers or the A2 results.
+
+### A4 (2026-12-08): the regime rule on the ensemble, i.e. the whole regime-aware system, E12 and E13 (written before either was computed)
+**Why.** The title promises a regime-aware ML *system*: the ranker chooses the stocks and a regime rule sets how much
+is held (IR §1.3 and §2.2.5: the regime layer is a risk-control decision after ranking, not an input to the ranker).
+RQ2 (§3) tested R1 and R2 on the index, the MOMRISK top-10 and the LMART top-10, the IR's named bases. The ensemble
+top-10 became the project's main model later (RQ1 extension, §8), so the two layers were never tested together.
+**This was added after the RQ2, A2 and A3 results were seen** (prompted by the student's question, not by a result),
+so both rows are labelled post-hoc explorations. They use the last 2 of the 8 exploration slots in §5, bringing the
+project to **66**, the §7 maximum.
+
+**Common settings** (as RQ2 and A3): development sample, decisions 2019-01 → 2026-08 (92 months), point-in-time
+members, one share class per company, monthly rebalance, equal weight, T-bill cash, 10 bps on the change in every
+stock weight (exposure changes included; `fyp_rq.overlay_portfolio`, the function RQ2 used for its stock bases).
+**Base** = ENS-F2 top-10, fully invested (the RQ1/A2/A3 reference). The exposure series are RQ2's, unchanged:
+
+| # | Name | Rule |
+|---|---|---|
+| **E12** | **Regime-aware system** (ENS-F2 top-10 + R1) | e = 1 if SPX TR ≥ its 10-month average of month-end levels at the decision, else 0.5 (`fyp_rq.r1_exposure`) |
+| **E13** | ENS-F2 top-10 + R2 | e = min(1, 16% ÷ EWMA (half-life 21) annualised volatility of daily SPX TR returns at the decision) (`fyp_rq.r2_exposure`) |
+
+**Two verdicts for each.**
+- **vs the base (does the regime layer improve our model?):** the RQ2 rule (`fyp_rq.rq2_verdict`, §3): "improves
+  risk-adjusted outcomes" = ΔSharpe > 0, ΔSortino > 0 and smaller max drawdown with the 90% circular-block bootstrap
+  interval of ΔSharpe above 0 (block 6, 5,000 draws, seed 0); "directional improvement" = the three point estimates
+  agree, interval includes 0; otherwise "no improvement".
+- **vs the S&P 500 TR:** the A2 rule (`fyp_rq.a2_verdict`) unchanged.
+
+**Also reported** (not part of the verdicts): CAGR, volatility, Sharpe, Sortino, max drawdown, Calmar, average
+exposure; β and α (NW t, 3 lags) and IR vs the index; excess vs equal-weight members (NW t); the two halves (46/46
+months); costs at 5 and 25 bps; next-month return of base and system by R1/R2 state; the COVID (2020) and 2022
+drawdowns; the deflated Sharpe ratio with N = 66.
+
+**Presentation is fixed now, whatever the result:** E12 is "the regime-aware system" in the dashboard, the website and
+the report, shown next to the ensemble fully invested and the index, with its verdicts and the post-hoc label. It is
+not promoted over, nor hidden behind, the fully invested ensemble because of how it turns out.
+
+**No Phase C run.** The §6 confirmation ran once on 2026-11-30 and is not repeated, so E12/E13 are development-only
+evidence; the report states this as a limitation. Nothing in A4 changes §2–§7, the RQ answers or the A2/A3 results.
+
+**Run once:** notebook `11_regime_system`, outputs `dev/expl_a4_*.csv`, a row each in `EXPLORATION_LOG.md`.

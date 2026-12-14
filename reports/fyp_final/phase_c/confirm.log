@@ -1,0 +1,100 @@
+ENET   fitted     3s
+RIDGE  fitted     3s
+RF     fitted    47s
+XGB    fitted    51s
+LMART  fitted    68s
+MLP    fitted    93s
+          NDCG@10  NDCG@5  rank IC  rank IC t  top-10 hit rate
+MOMRISK    0.3169  0.3187   0.0212     0.8618           0.5085
+RIDGE_FC   0.3412  0.3392   0.0032     0.3206           0.5282
+LMART_FC   0.3954  0.3915  -0.0104    -0.6492           0.5394
+RF_FC      0.3999  0.4199   0.0147     1.5119           0.5380
+XGB_FC     0.4059  0.4237   0.0235     2.2595           0.5127
+MLP_FC     0.3532  0.3581   0.0049     0.5936           0.5014
+ENS_FC     0.3603  0.3560   0.0094     0.8909           0.5169
+MOM        0.4058  0.4203   0.0319     1.6559           0.5197 
+                      NDCG@10 diff  NW t (NDCG)  rank IC diff  NW t (IC)              verdict  development verdict  same signs as development  confirmed
+comparison                                                                                                                                             
+LMART_FC − MOMRISK          0.079        2.629        -0.032     -0.801  not distinguishable  not distinguishable                      False      False
+LMART_FC − RIDGE_FC         0.054        2.101        -0.014     -0.843  not distinguishable  not distinguishable                      False      False
+RIDGE_FC − MOMRISK          0.024        0.814        -0.018     -0.653  not distinguishable  not distinguishable                      False      False 
+                      months  ΔSharpe  ΔSharpe 90% CI  ΔSortino  Δ max drawdown (pts)  avg exposure                  verdict development verdict  same signs as development  counts as confirmation
+base           rule                                                                                                                                                                               
+S&P 500 TR     R1       108    0.134  [-0.12, +0.32]     0.209                21.121         0.875  directional improvement      no improvement                      False                   False
+               R2       108    0.145  [-0.11, +0.37]     0.222                21.861         0.868  directional improvement      no improvement                      False                   False
+MOMRISK top-10 R1       108    0.205  [-0.07, +0.39]     0.324                19.959         0.875  directional improvement      no improvement                      False                    True
+               R2       108    0.187  [-0.08, +0.43]     0.287                18.584         0.868  directional improvement      no improvement                      False                    True
+LMART top-10   R1        71   -0.109  [-0.24, -0.00]    -0.332                 3.332         0.937           no improvement      no improvement                       True                    True
+               R2        71   -0.045  [-0.12, +0.02]    -0.188                 3.357         0.937           no improvement      no improvement                       True                    True
+{
+ "evaluation_months": 46,
+ "first_evaluated": "2012-02-29",
+ "states": {
+  "normal": 19,
+  "no strong recommendation": 17,
+  "cautious": 10
+ },
+ "spearman_rho": -0.12488436632747454,
+ "nw_t": -0.882311450252431,
+ "normal_minus_other_per_month": -0.0003051017679237976,
+ "normal_minus_other_90ci": [
+  -0.013356729101066254,
+  0.01337331399997121
+ ],
+ "reliability_informative": false,
+ "development_rho": -0.0284938941655359,
+ "same_sign_as_development": true,
+ "confirmed": false,
+ "abstention_sharpe": 0.5231704639219852,
+ "always_sharpe": 0.6210930022010507,
+ "spx_sharpe_same_months": 1.016021215970817
+}
+      strategy            window  months   CAGR    vol  Sharpe  Sortino  maxDD  Calmar  excess vs SPX TR /yr  NW t excess
+0       SPX TR  2006-12..2015-11     108  0.062  0.189   0.378    0.536 -0.531   0.117                 0.000          NaN
+1   EW members  2006-12..2015-11     108  0.085  0.228   0.444    0.661 -0.566   0.151                 0.030        1.547
+2      MOMRISK  2006-12..2015-11     108  0.020  0.135   0.160    0.213 -0.499   0.039                -0.050       -1.344
+3          MOM  2006-12..2015-11     108  0.001  0.251   0.109    0.141 -0.694   0.002                -0.044       -0.758
+4       SPX TR  2010-01..2015-11      71  0.133  0.147   0.923    1.452 -0.185   0.720                 0.000          NaN
+5   EW members  2010-01..2015-11      71  0.148  0.162   0.932    1.492 -0.221   0.669                 0.015        1.160
+6      MOMRISK  2010-01..2015-11      71  0.110  0.118   0.941    1.522 -0.120   0.917                -0.024       -0.733
+7     RIDGE_FC  2010-01..2015-11      71  0.140  0.191   0.780    1.372 -0.254   0.552                 0.013        0.383
+8     LMART_FC  2010-01..2015-11      71  0.174  0.223   0.831    1.493 -0.217   0.802                 0.049        1.091
+9        RF_FC  2010-01..2015-11      71  0.212  0.189   1.113    1.924 -0.302   0.701                 0.075        2.353
+10      XGB_FC  2010-01..2015-11      71  0.142  0.212   0.730    1.270 -0.290   0.490                 0.019        0.439
+11      MLP_FC  2010-01..2015-11      71  0.154  0.191   0.842    1.566 -0.223   0.689                 0.025        0.691
+12      ENS_FC  2010-01..2015-11      71  0.142  0.221   0.708    1.266 -0.253   0.562                 0.021        0.473
+{
+ "ENS_FC": {
+  "Sharpe": 0.70820219197271,
+  "SPX Sharpe": 0.9229998558688878,
+  "\u0394Sharpe": -0.21479766389617783,
+  "\u0394Sharpe 90% CI": [
+   -0.5336467425925816,
+   0.04880953374294348
+  ],
+  "NW t excess": 0.4734615502820872,
+  "better than benchmark here": false
+ },
+ "LMART_FC": {
+  "Sharpe": 0.8305740697271937,
+  "SPX Sharpe": 0.9229998558688878,
+  "\u0394Sharpe": -0.09242578614169406,
+  "\u0394Sharpe 90% CI": [
+   -0.4719711435451189,
+   0.19905302988591134
+  ],
+  "NW t excess": 1.0908380854242254,
+  "better than benchmark here": false
+ },
+ "MOMRISK": {
+  "Sharpe": 0.9406847794814222,
+  "SPX Sharpe": 0.9229998558688878,
+  "\u0394Sharpe": 0.017684923612534376,
+  "\u0394Sharpe 90% CI": [
+   -0.40328345455443104,
+   0.3579653070262714
+  ],
+  "NW t excess": -0.7330769081301444,
+  "better than benchmark here": false
+ }
+}

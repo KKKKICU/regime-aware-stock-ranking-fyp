@@ -1,13 +1,19 @@
 # Data not included
 
-This repository holds the source code, tests, notebooks, reports and figures of the Final Year Project
-"Developing a Regime Aware Machine Learning System for Large Capitalization Stock Ranking and Portfolio Decisions"
-(Wong Shi Hong, TP071359, Asia Pacific University).
+The market data come from LSEG Workspace under Asia Pacific University's licence, which does not allow
+redistribution. This repository therefore leaves out:
 
-The market data come from LSEG Workspace under the university's licence, which does not allow redistribution.
-The raw workbooks, the parsed tables, the per-stock panels and the model caches are therefore **not** in this
-repository, and neither are the Alpaca paper-trading keys (`.env`; see `.env.example`).
-The figures and result tables in `reports/` are aggregates. The data can be shown on request.
+- the raw LSEG workbooks and the tables parsed from them (`data/`);
+- the point-in-time membership file and the per-stock feature panel;
+- per-stock model scores, the dashboard data exports and the stored walk-forward results (`reports/fyp_final/dev/`,
+  `reports/fyp_final/dashboard/`);
+- the Alpaca paper-trading keys (`.env`; see `.env.example`).
 
-How the data were extracted and processed is described in `reports/fyp_final/` and the notebooks in `notebooks/fyp_lseg/`.
-The FYP unit tests run without the data: `python -m unittest tests.test_fyp_pipeline tests.test_fyp_explain tests.test_fyp_shap tests.test_fyp_live tests.test_fyp_update tests.test_benchmark_eval tests.test_regime tests.test_sleeve` (94 tests). Older provenance tests from earlier project phases need the local artifacts and are expected to fail here.
+What is included: all source code, the unit tests, the notebooks and their sources, the pre-registered protocols,
+the results write-ups, the report figures and the Phase C summary tables. These contain aggregates only.
+
+How the data were requested, extracted and checked is described in `reports/lseg_data_request/` and in
+notebooks 01–02. The workbook builders in that folder recreate the exact extraction requests, so anyone with
+LSEG Workspace access can rebuild the data. The data can be shown to the examiners on request.
+
+The unit tests run without the data (see `README.md`).

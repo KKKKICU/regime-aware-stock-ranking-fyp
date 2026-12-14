@@ -32,6 +32,7 @@ Everything up to the orders runs from the dashboard's **Update the data** tab (`
 | See which month-ends are missing and download one LSEG workbook that covers all of them | you | Update tab, step 1 (or `reports/lseg_data_request/build_live_workbook.py <first> <last>`) |
 | Run the workbook at the LSEG terminal (on or after the first working day after the last month-end) and save it | you | `LSEG_LIVE_SESSION.md` |
 | Upload it: checks (every sheet read, data reach each month-end, ≥ 90% of members priced), scoring of each month in order, refresh of every dashboard tab | automatic | Update tab, step 3 (or `tools/paper_trade.py score --workbook <file> --exports`) |
+| Rebuild the public website from the new results and publish it (results only, no LSEG data) | you | Update tab, "Rebuild and publish the website" |
 | Show the orders that would reach the newest picks (sends nothing) | either | `tools/paper_trade.py plan --decision <newest month-end>` |
 | Send the orders to the paper account | **you** | `tools/paper_trade.py submit --decision <newest month-end> --confirm` |
 | Track the account against SPY | either | `tools/paper_trade.py status` |

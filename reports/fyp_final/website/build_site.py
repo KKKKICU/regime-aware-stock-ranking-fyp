@@ -5,7 +5,8 @@ reports/fyp_final/phase_c/ (headline.csv, c2_rq2_comparison.csv), plus website/p
 paper trade exists. Writes website/site_data.json and website/index.html (template.html with the data inlined).
 
 LSEG licence rule: the site carries strategy-level monthly returns, risk numbers, cost aggregates, model picks and
-their plain-language reasons. It never carries LSEG stock-level prices, returns or feature values.
+their plain-language reasons (words only, no exact percentile ranks). It never carries LSEG stock-level prices, returns
+or feature values. Publish with lab/fyp_site.py (the dashboard's "Update the data" tab does it).
 
 Run from the repo root: .venv/bin/python reports/fyp_final/website/build_site.py
 """
@@ -22,11 +23,12 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from lab import fyp_explain as fx  # noqa: E402
 from lab import fyp_rq as rq  # noqa: E402
+from lab import fyp_site as fs  # noqa: E402
 
 FINAL = ROOT / "reports/fyp_final"
 SITE = FINAL / "website"
-KEYS = ["spx", "ensemble", "e10", "e11", "mom", "spx_r1", "e7", "ew", "rf"]
-N_TRIED = 64
+KEYS = ["spx", "ensemble", "ens_r1", "e10", "e11", "mom", "spx_r1", "e7", "ew", "rf"]
+N_TRIED = 66
 COST_BPS = 10
 # Aggregate of LSEG closes (not stock-level): the dearest of the 10 picks each month, 2019-2026
 # (computed 2026-12-01 from the staging prices table; see the website STRUCTURE.md cost notes).
@@ -75,8 +77,9 @@ def main() -> None:
     latest = []
     for _, p in picks[picks["decision"] == last].sort_values("rank").iterrows():
         g = fx.drivers(con[con["ric"] == p["ric"]])
-        why = [fx.describe(f, q) for f, q in g.loc[g["kind"] == "for", ["feature", "percentile"]].values][:2]
-        against = [fx.describe(f, q) for f, q in g.loc[g["kind"] == "against", ["feature", "percentile"]].values]
+        # plain words only: the exact percentile ranks are stock-level LSEG-derived values (see lab/fyp_site.py)
+        why = [fs.plain_reason(fx.describe(f, q)) for f, q in g.loc[g["kind"] == "for", ["feature", "percentile"]].values][:2]
+        against = [fs.plain_reason(fx.describe(f, q)) for f, q in g.loc[g["kind"] == "against", ["feature", "percentile"]].values]
         latest.append({"rank": int(p["rank"]), "ticker": p["ticker"], "name": p["name"], "sector": p["sector"],
                        "why": why, "against": against[0] if against else ""})
 

@@ -1,0 +1,42 @@
+feature,group,definition,data,reference,expected sign,missing_pct
+mom12_1,price,Total return months t-12..t-2 (skips latest month),A7,Jegadeesh & Titman (1993),+,0.4
+mom6_1,price,Total return months t-6..t-2,A7,Jegadeesh & Titman (1993),+,0.2
+mom1,price,Total return of the latest month,A7,Jegadeesh (1990) short-term reversal,-,0.0
+vol63,price,"Std of daily returns, 63 sessions",prices,Ang et al. (2006) low volatility,-,1.1
+down63,price,"Downside semi-deviation, 63 sessions",prices,"Ang, Chen & Xing (2006)",-,1.1
+mdd252,price,Maximum drawdown over 252 sessions,prices,risk control heuristic,?,1.1
+beta126,price,"Beta to S&P 500 TR, 126 sessions","prices, A1",Frazzini & Pedersen (2014),-,1.1
+idio126,price,"Idiosyncratic volatility, 126 sessions","prices, A1",Ang et al. (2006),-,1.1
+hi52,price,Price / 52-week high,prices,George & Hwang (2004),+,1.1
+logcap,price,Log market capitalisation,prices,Banz (1981) size,-,1.4
+logdvol,price,"Log average daily dollar volume, 63 sessions",prices,Amihud (2002) liquidity,-,1.2
+max21,price,Largest daily return in 21 sessions,prices,"Bali, Cakici & Whitelaw (2011)",-,1.1
+bm,fundamental,Book equity / market cap,A5,Fama & French (1992) value,+,1.6
+ep,fundamental,TTM net income / market cap,A5,Basu (1977),+,1.6
+sp,fundamental,TTM revenue / market cap,A5,"Barbee, Mukherji & Raines (1996)",+,1.6
+cfp,fundamental,TTM operating cash flow / market cap,A5,"Lakonishok, Shleifer & Vishny (1994)",+,1.5
+roa,fundamental,TTM net income / total assets,A5,Fama & French (2006) profitability,+,0.4
+roe,fundamental,TTM net income / book equity,A5,"Hou, Xue & Zhang (2015)",+,5.9
+gpa,fundamental,TTM gross profit / total assets,A5,Novy-Marx (2013),+,10.1
+opm,fundamental,TTM operating profit / TTM revenue,A5,operating efficiency,+,0.5
+accruals,fundamental,(TTM net income - TTM operating cash flow) / total assets,A5,Sloan (1996),-,0.4
+agr,fundamental,"Total assets growth, year on year",A5,"Cooper, Gulen & Schill (2008)",-,0.5
+sgr,fundamental,"TTM revenue growth, year on year",A5,"Lakonishok, Shleifer & Vishny (1994)",-,2.1
+lev,fundamental,Total debt / total assets,A5,Bhandari (1988),?,1.4
+capex_ta,fundamental,TTM capital expenditure / total assets,A5,"Titman, Wei & Xie (2004)",-,3.9
+cash_ta,fundamental,Cash and short-term investments / total assets,A5,Palazzo (2012),?,0.2
+curr,fundamental,Current assets / current liabilities,A5,liquidity / distress,?,11.5
+eps_chg,fundamental,"Latest quarterly EPS minus same quarter a year earlier, / price",A4,Bernard & Thomas (1989) earnings drift,+,2.9
+fy1_ep,analyst,FY1 consensus EPS / price (forward earnings yield),A3,forward value,+,2.5
+rev3_eps,analyst,3-month change in FY1 EPS consensus / price,A3,"Chan, Jegadeesh & Lakonishok (1996)",+,2.6
+rev3_rev,analyst,3-month % change in FY1 revenue consensus,A3,Jegadeesh & Livnat (2006),+,1.7
+disp,analyst,Std of FY1 EPS estimates / price,A3,"Diether, Malloy & Scherbina (2002)",-,2.5
+log_nest,analyst,Log(1 + number of FY1 EPS estimates),A3,"Hong, Lim & Stein (2000)",?,1.5
+fy2_g,analyst,(FY2 - FY1 consensus EPS) / price,"A3, B1",expected growth,?,2.5
+rec_mean,analyst,Mean recommendation (1 strong buy - 5 sell),B2,Womack (1996); Barber et al. (2001),-,0.6
+rec_chg3,analyst,3-month change in mean recommendation (negative = upgrades),B2,Womack (1996),-,0.7
+tp_up,analyst,Mean price target / price - 1,B2,Brav & Lehavy (2003),+,1.7
+ltg,analyst,Mean long-term growth forecast (%),B2,La Porta (1996),-,16.3
+spx_trend,regime,S&P 500 TR / its 10-month average - 1 (same for all stocks),A1,Faber (2007),n/a,0.0
+mkt_vol63,regime,"S&P 500 TR 63-session volatility, annualised (same for all stocks)",A1,Moreira & Muir (2017),n/a,0.0
+si_ratio,excluded,Previous month short interest / shares outstanding,D1,Dechow et al. (2001); EXCLUDED: missing for later-delisted stocks,-,9.9

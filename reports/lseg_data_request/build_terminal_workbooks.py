@@ -147,7 +147,7 @@ NOTES = {
           "B1 extra fields with FY2 and the B3 extra annual fields are verified with other settings: check the column counts."],
     "C": ["Phase C: earlier years (2006-2015) for the existing 818 RICs, plus index membership history.",
           "Discuss with your supervisor first. Stocks that were members only before 2016 will be added in a",
-          "separate file after Claude rebuilds membership from the C1 sheets."],
+          "separate file once membership has been rebuilt from the C1 sheets."],
     "D": ["Phase D: short interest (exploratory). No data for delisted stocks; publication delay assumed."],
 }
 HOW = [
@@ -158,8 +158,8 @@ HOW = [
     "   (Or use the LSEG Workspace ribbon's Refresh for the current worksheet, if your version shows that option.)",
     "4. Check the last rows show the 'Last RIC' listed below and the column count matches. Tick 'Done'.",
     "5. Move to the next sheet. You can run 2-3 sheets in parallel if they finish quickly.",
-    "6. Save regularly. No need to paste values: send Claude the saved file and the stored values are read directly.",
-    "   Do NOT reopen it on a computer without LSEG Workspace before sending (formulas could recalculate to errors).",
+    "6. Save regularly. No need to paste values: the parser reads the stored values from the saved file directly.",
+    "   Do NOT reopen it on a computer without LSEG Workspace before parsing (formulas could recalculate to errors).",
     "7. If a sheet sticks on 'Retrieving...' for more than ~10 minutes, note it in 'Notes' and move on.",
 ]
 

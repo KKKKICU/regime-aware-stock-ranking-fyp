@@ -1,0 +1,19 @@
+{
+ "member_months": 54045,
+ "decisions": 108,
+ "label_share": 0.9978536404847812,
+ "price_features_complete_share": 0.9610509760384864,
+ "cap_weighted_corr_with_spxtr": 0.9996045922927953,
+ "tracking_error_ann": 0.0056997479759940345,
+ "label_sources": {
+  "daily_tri": 53899,
+  "none": 116,
+  "monthly_tr": 30
+ },
+ "cap_sources": {
+  "lseg": 42100,
+  "ni_eps_estimate": 9893,
+  "missing": 2052
+ },
+ "passes": true
+}

@@ -4,7 +4,7 @@ Audience: people without a finance or ML background. Every number comes from pre
 (reports/fyp_final/RESULTS.md). The app only reads reports/fyp_final/dashboard/: monthly.csv from
 tools/export_fyp_dashboard.py, and the explanation and "this month" files (picks, contributions, surrogate, importance,
 this_month.json, pick_history, extra_indicators) from tools/export_fyp_explain.py, and the SHAP files (shap_*) from
-tools/export_fyp_shap.py. The "Update the data" tab is the one place that writes: it builds the LSEG workbook for the
+tools/export_fyp_shap.py. The "Update the data" chapter is the one place that writes: it builds the LSEG workbook for the
 missing month-ends, scores an uploaded workbook with lab/fyp_update.py and reruns those two exports.
 Research display only, not investment advice.
 
@@ -27,7 +27,7 @@ from lab import fyp_rq as rq
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "reports/fyp_final/dashboard/monthly.csv"
 LIVE_REPORTS = ROOT / "reports/fyp_final/live"
-N_TRIED = 64
+N_TRIED = 66
 
 st.set_page_config(page_title="Can a model beat the S&P 500?", page_icon=":material/insights:", layout="wide")
 
@@ -35,6 +35,8 @@ st.set_page_config(page_title="Can a model beat the S&P 500?", page_icon=":mater
 NAMES = {
     "spx": "S&P 500 index",
     "ensemble": "Our model",
+    "ens_r1": "Regime-aware system (our model + market-weather rule)",
+    "ens_r2": "Our model + volatility target",
     "e10": "Our model, steadier weights",
     "e11": "Our model, risk-matched",
     "mom": "Simple rule: recent winners",
@@ -48,7 +50,7 @@ NAMES = {
     "ridge": "Linear model (Ridge)",
     "momrisk": "Momentum-risk rule",
 }
-DARK = st.context.theme.type != "light"
+DARK = True     # .streamlit/config.toml fixes the dark theme, and the menu that could switch it is hidden
 # validated categorical palette (dataviz reference): blue, orange, aqua, yellow, magenta; light and dark steps
 _PAL = {"blue": ("#2a78d6", "#3987e5"), "orange": ("#eb6834", "#d95926"), "aqua": ("#1baf7a", "#199e70"),
         "yellow": ("#eda100", "#c98500"), "magenta": ("#e87ba4", "#d55181")}
@@ -60,7 +62,7 @@ SERIF, SANS = '"Source Serif", Georgia, serif', '"Source Sans", system-ui, -appl
 CHECK = '<i class="ok" aria-hidden="true"></i>'          # drawn in CSS: st.html strips inline SVG
 GOOD, BAD = ("#0ca30c", "#e66767") if DARK else ("#006300", "#c43434")
 COLOR = {"spx": INK, "ensemble": _PAL["blue"][DARK], "e11": _PAL["orange"][DARK], "e10": _PAL["aqua"][DARK],
-         "mom": _PAL["yellow"][DARK], "spx_r1": _PAL["magenta"][DARK]}
+         "mom": _PAL["yellow"][DARK], "ens_r1": _PAL["magenta"][DARK]}
 
 
 def color(k: str) -> str:
@@ -82,39 +84,49 @@ h3 {{font-size: clamp(1.3rem, 1.15rem + 0.5vw, 1.55rem) !important; font-weight:
      padding-top: 1.9rem !important; padding-bottom: 0.35rem !important;}}
 [data-testid="stCaptionContainer"] {{color: {MUTED};}}
 [data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li {{line-height: 1.6;}}
-/* tabs: quiet labels, accent underline on the current one */
-.stTabs [data-baseweb="tab-list"] {{gap: 1.6rem; margin-top: 1.2rem;}}
-.stTabs [data-baseweb="tab"] {{padding: 0.7rem 0 0.75rem 0; color: {MUTED};}}
-.stTabs [data-baseweb="tab"] p {{font-size: 0.98rem; font-weight: 500;}}
-.stTabs [data-baseweb="tab"]:hover {{color: {INK};}}
-.stTabs [aria-selected="true"] {{color: {INK} !important;}}
-.stTabs [data-baseweb="tab-highlight"] {{background: {ACCENT}; height: 2px;}}
-.stTabs [data-baseweb="tab-border"] {{background: {LINE};}}
-.stTabs [data-baseweb="tab-panel"] {{padding-top: 1.6rem;}}
-/* surfaces */
-.kpi, .step {{background: {SURF}; border: 1px solid {LINE}; border-radius: 12px; padding: 16px 18px; height: 100%;}}
-.kpi .lab {{color: {INK2}; font-size: 0.86rem; font-weight: 600; margin-bottom: 8px;}}
-.kpi .row {{display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px;}}
+/* chapter switcher: quiet labels, accent underline on the current one */
+[data-testid="stButtonGroup"] {{margin: 0.6rem 0 0 0;}}
+[data-testid="stButtonGroup"] [role="radiogroup"] {{gap: 0; flex-wrap: wrap;}}
+button[data-variant="segmented_control"] {{border: 0 !important; border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important; background: transparent !important; color: {MUTED}; padding: 0.55rem 0.1rem !important;
+    margin-right: 1.4rem;}}
+button[data-variant="segmented_control"] p {{font-size: 0.98rem; font-weight: 500; color: inherit;}}
+button[data-variant="segmented_control"]:hover {{color: {INK};}}
+button[data-variant="segmented_control"][aria-checked="true"] {{color: {INK}; border-bottom-color: {ACCENT} !important;}}
+.rule {{border-top: 1px solid {LINE}; margin: 0.4rem 0 0 0;}}
+.lede {{font-size: 1.08rem; line-height: 1.6; color: {INK2}; max-width: 68ch; margin: 0.2rem 0 1.2rem 0;}}
+.lede b {{color: {INK}; font-weight: 600;}}
+.lede .state {{display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;}}
+.lede .state i {{width: 10px; height: 10px; border-radius: 50%; display: inline-block;}}
+/* figures: flat, a hairline on top, no boxes */
+.kpi, .step {{border-top: 1px solid {LINE}; padding: 12px 0 4px 0; height: 100%;}}
+.kpi .lab {{color: {MUTED}; font-size: 0.86rem; font-weight: 500; margin-bottom: 6px;}}
+.kpi .row {{display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px;}}
 .kpi .name {{color: {INK2}; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;}}
-.kpi .val {{color: {INK}; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums;
-            letter-spacing: -0.01em;}}
-.kpi .note {{color: {MUTED}; font-size: 0.8rem; line-height: 1.45; margin-top: 10px;}}
+.kpi .val {{color: {INK}; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;}}
+.kpi .note {{color: {MUTED}; font-size: 0.82rem; line-height: 1.45; margin-top: 6px;}}
 .sw {{width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none;}}
-.answer {{font-family: {SERIF}; font-size: clamp(1.12rem, 1rem + 0.45vw, 1.32rem); line-height: 1.5; color: {INK2}; max-width: 62ch;
-          padding: 0.2rem 0 1.6rem 0; margin: 0 0 1.4rem 0; border-bottom: 1px solid {LINE};}}
-.answer b {{color: {INK}; font-weight: 600;}}
-.answer .state {{display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;}}
-.answer .state i {{width: 10px; height: 10px; border-radius: 50%; display: inline-block;}}
-.step .n {{color: {ACCENT}; font-weight: 700; font-size: 0.85rem; letter-spacing: .03em;
-           font-variant-numeric: tabular-nums;}}
+.step .n {{color: {ACCENT}; font-weight: 600; font-size: 0.9rem; font-variant-numeric: tabular-nums;}}
 .ok {{width: 6px; height: 11px; flex: none; margin: 3px 5px 0 4px; border: solid {ACCENT};
        border-width: 0 2px 2px 0; transform: rotate(45deg);}}
 .step .t {{color: {INK}; font-weight: 600; margin: 4px 0 6px 0; display: flex; gap: 8px; align-items: flex-start;}}
 .step .d {{color: {INK2}; font-size: 0.92rem; line-height: 1.55;}}
-.step .row b {{font-variant-numeric: tabular-nums; color: {INK};}}
-.verdict {{display: inline-block; border-radius: 8px; padding: 5px 10px; font-size: 0.8rem; font-weight: 600; line-height: 1.4;
-            border: 1px solid {LINE}; background: {BG2};}}
-[data-testid="stAlertContainer"] {{border-radius: 12px;}}
+/* plain tables drawn in HTML (picks, safer versions, checks) */
+table.flat {{width: 100%; border-collapse: collapse; font-size: 0.93rem; margin: 0.4rem 0 0.6rem 0;}}
+table.flat th {{color: {MUTED}; font-weight: 500; font-size: 0.84rem; text-align: left; padding: 6px 12px 8px 0;
+                border-bottom: 1px solid {AXIS}; vertical-align: bottom;}}
+table.flat td {{color: {INK2}; padding: 10px 12px 10px 0; border-bottom: 1px solid {LINE}; vertical-align: top;
+                line-height: 1.5;}}
+table.flat td b, table.flat td strong {{color: {INK}; font-weight: 600;}}
+table.flat .n {{text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap;}}
+table.flat .tk {{color: {INK}; font-weight: 600; white-space: nowrap;}}
+ul.checks {{list-style: none; padding: 0; margin: 0.4rem 0 0 0; columns: 2; column-gap: 2.4rem;}}
+ul.checks li {{break-inside: avoid; display: flex; gap: 6px; padding: 10px 0; border-top: 1px solid {LINE};}}
+ul.checks li b {{color: {INK}; display: block; font-weight: 600;}}
+ul.checks li span {{color: {INK2}; font-size: 0.92rem; line-height: 1.55;}}
+@media (max-width: 760px) {{ul.checks {{columns: 1;}} table.flat .hide-s {{display: none;}}
+    table.flat {{display: block; overflow-x: auto; font-size: 0.88rem;}}}}
+[data-testid="stAlertContainer"] {{border-radius: 8px;}}
 </style>""")
 
 
@@ -207,6 +219,10 @@ def drawdown_chart(keys: list[str], height: int = 260) -> go.Figure:
         fig.add_scatter(x=dd.index, y=dd.values, name=NAMES[k], mode="lines", showlegend=False,
                         line=dict(color=color(k), width=2.6 if k == "spx" else 1.8),
                         hovertemplate=f"{NAMES[k]}: %{{y:.0%}}<extra></extra>")
+        if k in ("spx", "ensemble"):                      # label the deepest point of the two main lines
+            fig.add_annotation(x=dd.idxmin(), y=dd.min(), text=f"{NAMES[k]} {pct(dd.min())}", showarrow=False,
+                               xanchor="left", xshift=8, yshift=-4 if k == "ensemble" else 8,
+                               font=dict(color=color(k), size=12))
     fig.add_hline(y=0, line_color=AXIS, line_width=1)
     return style_fig(fig, height, "Below its previous high", ".0%")
 
@@ -215,6 +231,11 @@ def kpi(label: str, rows: list[tuple[str, str]], note: str = "") -> str:
     body = "".join(f'<div class="row"><span class="name">{sw(k)}{NAMES[k]}</span><span class="val">{v}</span></div>'
                    for k, v in rows)
     return f'<div class="kpi"><div class="lab">{label}</div>{body}<div class="note">{note}</div></div>'
+
+
+def meaning(text: str) -> None:
+    """The one line of "what this means" that closes a section: plain text under a hairline, not a box."""
+    st.html(f'<div class="rule"></div><p class="lede" style="margin-top:.8rem">{text}</p>')
 
 
 S = {k: stats(k) for k in NAMES}
@@ -303,67 +324,41 @@ st.title("Can a machine-learning model pick better S&P 500 stocks?")
 st.caption(f"Final-year project · results from {PERIOD} ({len(M)} months), tested on years the model had never seen · "
            "research, not investment advice")
 
-tabs = st.tabs(["The answer", "This month's picks", "How it works", "Why these picks?", "Your money over time",
-                "Risk vs reward", "Why it didn't win", "Making it safer", "Can you trust a pick?",
-                "Was it a fair test?", "Update the data"])
 
 # ------------------------------------------------------------------------------------------------ 1 answer
-with tabs[0]:
-    e, s = S["ensemble"], S["spx"]
-    if HAVE_EXPLAIN:
-        mw, mdl = TM.get("market_weather"), TM["model"]
-        lab_, col_, _ = STATE.get(TM["reliability_state"], STATE["burn-in"])
-        status = [
-            ("Latest decision", f"{pd.Timestamp(TM['decision']):%-d %b %Y}",
-             f"data up to {pd.Timestamp(TM['data_through']):%-d %b %Y}; {TM['members_scored']} members scored"),
-            ("Market weather", ("Above trend" if mw["r1_exposure"] == 1 else "Below trend") if mw else "n/a",
-             (f"index {pct(mw['spx_vs_10m_avg'], plus=True)} vs its 10-month average, so the market-weather rule "
-              f"holds {mw['r1_exposure']:.0%} in stocks") if mw else "rerun the export"),
-            ("Confidence this month", lab_, "did not predict good or bad months in testing"),
-            ("System checks", "Passed" if mdl["refit_max_abs_diff_vs_stored"] < 1e-6 else "Check failed",
-             f"January {mdl['fit_year']} model reproduces the tested scores; code {mdl['code_version']}"),
-        ]
-        c = st.columns(4)
-        for col, (t, v, d) in zip(c, status):
-            col.html(f'<div class="kpi"><div class="lab">{t}</div><div class="val" style="font-size:1.25rem">{v}</div>'
-                     f'<div class="note">{d}</div></div>')
-        st.write("")
-    st.html(f"""<div class="answer"><b>Short answer: not once risk is counted.</b> Our model grew money faster than
-    the S&P 500 index, but only by taking much bigger swings. Per unit of risk, simply holding the whole index was the
-    better deal. Making the model safer brought it closer, but in this period none of the {N_TRIED} versions we tested
-    beat the index on that measure.</div>""")
-    c = st.columns(4)
-    c[0].html(kpi(f"$10,000 invested in {START:%b %Y} became", [("ensemble", money(1e4 * e["multiple"])),
-                                                                ("spx", money(1e4 * s["multiple"]))],
-                  f"By {END:%b %Y}, after trading costs."))
-    c[1].html(kpi("Worst fall from a high point", [("ensemble", pct(e["worst"])), ("spx", pct(s["worst"]))],
-                  "The biggest loss you would have sat through (early 2020, COVID)."))
-    c[2].html(kpi("Typical yearly swing (risk)", [("ensemble", pct(e["bumpiness"])), ("spx", pct(s["bumpiness"]))],
-                  "How much the value moves up and down in a normal year."))
-    c[3].html(kpi("Reward per unit of risk", [("ensemble", f"{e['score']:.2f}"), ("spx", f"{s['score']:.2f}")],
-                  "Higher is better. Return above a savings account, divided by the swing. "
-                  "Finance calls it the Sharpe ratio."))
-    st.write("")
-    left, right = st.columns([3, 2], gap="large")
-    with left:
-        st.subheader("The same $10,000, month by month")
-        show(line_chart(["spx", "ensemble"], 1e4, 380))
-    with right:
-        st.subheader("What we found, in four lines")
-        st.markdown(f"""
-1. **The model made more money:** {pct1(e['growth'])} a year against the index's {pct1(s['growth'])}.
-2. **It did it by buying jumpier stocks.** On average it moved {e['beta']:.1f}× as much as the market, so it
-   gained more in good months and lost more in bad ones.
-3. **Once that extra risk is accounted for, no real skill is left over.** The index gave
-   {s['score']:.2f} of reward per unit of risk; the model gave {e['score']:.2f}.
-4. **Safer versions help.** Spreading money more evenly across risk raised the model to
-   {S['e10']['score']:.2f}, and sizing it to the index's risk cut its worst fall to {pct(S['e11']['worst'])}
-   (index {pct(s['worst'])}). Still not enough to beat the index.
-""")
-        st.caption("Use the tabs above to see each step in detail.")
+def sec_answer() -> None:
+    e, g, s = S["ensemble"], S["ens_r1"], S["spx"]
+    st.subheader("It made more money, but not once risk is counted")
+    cut = "cut the worst fall" if g["worst"] > e["worst"] else "did not cut the worst fall"
+    lower = "but also lowered" if g["score"] < e["score"] else "and raised"
+    st.html(f"""<p class="lede">Our model <b>grew money faster</b> than the S&P 500 index, but only by taking much bigger
+    swings. Per unit of risk, simply holding the whole index was the better deal. Adding the market-weather rule, which
+    makes it the full <b>regime-aware system</b>, {cut} {lower} the reward per unit of risk. None of the {N_TRIED}
+    versions we tested beat the index on that measure.</p>""")
+    trio = (e, g, s)
+    rows = [("$10,000 invested in " + f"{START:%b %Y} became", *(money(1e4 * x["multiple"]) for x in trio),
+             f"by {END:%b %Y}, after trading costs"),
+            ("Growth per year", *(pct1(x["growth"]) for x in trio), ""),
+            ("Typical yearly swing (risk)", *(pct(x["bumpiness"]) for x in trio),
+             "how much the value moves up and down in a normal year"),
+            ("Worst fall from a high point", *(pct(x["worst"]) for x in trio), "for our model and the index: early 2020, COVID"),
+            ("Reward per unit of risk", *(f"{x['score']:.2f}" for x in trio),
+             "higher is better: return above a savings account ÷ the swing (the Sharpe ratio)")]
+    body = "".join(f'<tr><td>{t}<br><span style="color:{MUTED};font-size:.84rem">{n}</span></td>'
+                   f'<td class="n"><b>{a}</b></td><td class="n">{b}</td><td class="n">{c}</td></tr>'
+                   for t, a, b, c, n in rows)
+    st.html(f"""<table class="flat" style="max-width:900px"><thead><tr><th></th>
+    <th class="n">{sw('ensemble')}&nbsp; Our model</th>
+    <th class="n">{sw('ens_r1')}&nbsp; Regime-aware system<br><span style="color:{MUTED};font-weight:400;font-size:.8rem">our
+    model + market-weather rule</span></th>
+    <th class="n">{sw('spx')}&nbsp; S&P 500 index</th></tr></thead>
+    <tbody>{body}</tbody></table>""")
+    st.caption(f"Our model moved about {e['beta']:.1f}× as much as the market: more in good months, more in bad ones. "
+               "Chapter 2 shows why that is not skill.")
+
 
 # ------------------------------------------------------------------------------------------------ 2 this month
-with tabs[1]:
+def sec_picks() -> None:
     if not HAVE_EXPLAIN:
         st.info("Explanation data not found. Run: .venv/bin/python tools/export_fyp_explain.py")
     else:
@@ -374,11 +369,26 @@ with tabs[1]:
         st.caption(f"Decided at the close of {dec:%-d %B %Y} from data up to {pd.Timestamp(TM['data_through']):%-d %b %Y}"
                    f" ({TM['members_scored']} S&P 500 members scored); bought at the next trading session and held "
                    f"for one month. Source: {TM['source']}. Research display, not investment advice.")
+        rows = []
+        for _, r in top.iterrows():
+            why, against = reasons(CON, dec, r["ric"])
+            rows.append({"#": int(r["rank"]), "Ticker": r["ticker"], "Company": r["name"], "Sector": r["sector"],
+                         "Main reasons it ranked high": "; ".join(why[:2]),
+                         "Main reason against": against[0] if against else "", "Score": r["score"],
+                         "Lead over 11th place": r.get("margin_to_cut", np.nan),
+                         "Models with it in their own top 10": f"{models_top10(r, n_stocks)} of 5"})
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
+                     column_config={"Score": st.column_config.ProgressColumn(
+                         "Score", help="Average of the five models' percentile ranks (1 = top of every list)",
+                         format="%.2f", min_value=0.0, max_value=1.0),
+                         "Lead over 11th place": st.column_config.NumberColumn(
+                             help="Score minus the score of the best stock that just missed the top 10. Small = this "
+                                  "pick sits close to the selection boundary and could easily drop out", format="%.3f")})
         lab_, col_, text_ = STATE.get(TM["reliability_state"], STATE["burn-in"])
-        st.html(f"""<div class="answer"><b>Confidence this month:
+        st.html(f"""<p class="lede"><b>Confidence this month:
         <span class="state"><i style="background:{col_}"></i>{lab_}</span>.</b> {text_} <span style="color:{INK2}">In testing, this confidence
-        level did <b>not</b> predict which months went better (see "Can you trust a pick?"), so read it as a description
-        of the picks, not a forecast.</span></div>""")
+        level did <b>not</b> predict which months went better (further down this page), so read it as a description
+        of the picks, not a forecast.</span></p>""")
         ind, pct_ = TM["indicators"], TM["indicator_percentiles"]
         tiles = [
             ("Do the models agree?", f"{ind['agreement']:.0%}", "average overlap between the five models' own top-10 "
@@ -395,21 +405,6 @@ with tabs[1]:
             col.html(f'<div class="kpi"><div class="lab">{t}</div><div class="val">{v}</div>'
                      f'<div class="note">{d}. Higher than {p:.0%} of past months.</div></div>')
         st.write("")
-        rows = []
-        for _, r in top.iterrows():
-            why, against = reasons(CON, dec, r["ric"])
-            rows.append({"#": int(r["rank"]), "Ticker": r["ticker"], "Company": r["name"], "Sector": r["sector"],
-                         "Main reasons it ranked high": "; ".join(why[:2]),
-                         "Main reason against": against[0] if against else "", "Score": r["score"],
-                         "Lead over 11th place": r.get("margin_to_cut", np.nan),
-                         "Models with it in their own top 10": f"{models_top10(r, n_stocks)} of 5"})
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
-                     column_config={"Score": st.column_config.ProgressColumn(
-                         "Score", help="Average of the five models' percentile ranks (1 = top of every list)",
-                         format="%.2f", min_value=0.0, max_value=1.0),
-                         "Lead over 11th place": st.column_config.NumberColumn(
-                             help="Score minus the score of the best stock that just missed the top 10. Small = this "
-                                  "pick sits close to the selection boundary and could easily drop out", format="%.3f")})
         if "beta" in top:
             st.markdown("**The portfolio as a whole**")
             decs_all = sorted(PICKS["decision"].unique())
@@ -419,6 +414,9 @@ with tabs[1]:
             beta = float(top["beta"].mean())
             r1 = (TM.get("market_weather") or {}).get("r1_exposure", 1.0)
             turnover = len(now - before) / 10 if before else 1.0
+            mw = TM.get("market_weather")
+            weather = (f" (the index is {pct(mw['spx_vs_10m_avg'], plus=True)} against its 10-month average)"
+                       if mw else "")
             a, b = st.columns([2, 3], gap="large")
             with a:
                 sec = top["sector"].value_counts().sort_values()
@@ -437,15 +435,15 @@ with tabs[1]:
   {beta:.1f}× as much as the market: if the S&P 500 fell 10%, expect roughly **{pct(-0.1 * beta)}**.
 - **Biggest sector:** {top['sector'].value_counts().index[0]}, {top['sector'].value_counts().iloc[0] * 10}% of the money
   ({top['sector'].nunique()} sectors in total).
-- **In stocks vs cash:** the base system is fully invested. With the market-weather rule it would hold
-  **{r1:.0%} in stocks and {1 - r1:.0%} in Treasury bills** this month.
+- **In stocks vs cash:** the regime-aware system (these picks + the market-weather rule) holds
+  **{r1:.0%} in stocks and {1 - r1:.0%} in Treasury bills** this month{weather}. The plain model is fully invested.
 - **Changes since last month:** {len(now - before) if before else 10} of 10 names are new
   {("(in: " + ", ".join(sorted(now - before)) + "; out: " + ", ".join(sorted(before - now)) + ")") if before and now != before else ""}.
   Estimated trading cost: about **{2 * turnover * 0.1:.2f}%** of the portfolio (0.1% per trade, each swap is one sale
   and one purchase).
 """)
         st.caption("Each pick gets 10% of the money. Only the highest-scored share class of a company is kept. "
-                   "Reasons come from the explanation method on the \"Why these picks?\" tab, which captures "
+                   "Reasons come from the explanation method further down this page, which captures "
                    f"{TM['surrogate_r2']:.0%} of this month's ranking.")
         m = TM["model"]
         st.markdown("**Model version**")
@@ -461,31 +459,35 @@ with tabs[1]:
 """)
         newer = sorted(p.parent.name for p in LIVE_REPORTS.glob("20*/picks.csv") if p.parent.name > TM["decision"])
         if newer:
-            st.warning(f"A newer live decision exists ({newer[-1]}). Refresh this tab with: "
+            st.warning(f"A newer live decision exists ({newer[-1]}). Refresh this page with: "
                        ".venv/bin/python tools/export_fyp_explain.py", icon=":material/update:")
 
 # ------------------------------------------------------------------------------------------------ 3 how it works
-with tabs[2]:
-    st.subheader("What the model does, every month")
+def sec_how() -> None:
+    st.subheader("Every month: about 500 companies, 38 clues, five models, the top 10 bought")
     steps = [
-        ("STEP 1", "Look at about 500 companies",
+        ("1", "Look at about 500 companies",
          "Every company in the S&P 500 on that date, including ones that later left the index, so failed companies "
          "are not quietly left out."),
-        ("STEP 2", "Score each one on 38 clues",
+        ("2", "Score each one on 38 clues",
          "Price trend, how risky the stock is, how cheap it looks, how healthy the business is, and what analysts "
          "expect. Only information available on that day is used."),
-        ("STEP 3", "Five models vote",
+        ("3", "Five models vote",
          "Five different machine-learning methods each rank the companies. Our model averages their rankings, like "
          "asking a panel instead of one expert."),
-        ("STEP 4", "Buy the top 10, hold a month",
+        ("4", "Buy the top 10, hold a month",
          "Equal money in each of the 10 best-ranked companies, bought the next trading day, with trading costs "
          "charged. A month later, repeat."),
     ]
     cols = st.columns(4)
     for col, (n, t, d) in zip(cols, steps):
         col.html(f'<div class="step"><div class="n">{n}</div><div class="t">{t}</div><div class="d">{d}</div></div>')
+    st.html(f"""<p class="lede"><b>Then the regime layer decides how much to hold.</b> If the S&P 500 is below its
+    average of the last 10 months (bad market weather), the <b>regime-aware system</b> keeps half the money in Treasury
+    bills. The model chooses <i>which</i> stocks; the rule chooses <i>how much</i>. Both versions, with and without the
+    rule, are shown throughout.</p>""")
     st.write("")
-    st.subheader("How we tested it honestly")
+    st.markdown("**How we tested it honestly**")
     a, b = st.columns(2, gap="large")
     with a:
         st.markdown("""
@@ -499,7 +501,7 @@ result on this dashboard is "out of sample": it is what would have happened had 
 anyone can buy cheaply. We also compare with the average S&P stock and with a simple rule of thumb: buy the stocks
 that went up most over the past year.
 """)
-    st.subheader("The five models on the panel")
+    st.markdown("**The five models on the panel**")
     st.markdown("""
 | Model | In one line |
 |---|---|
@@ -511,11 +513,14 @@ that went up most over the past year.
 """)
 
 # ------------------------------------------------------------------------------------------------ 4 why these picks
-with tabs[3]:
+def sec_why_picks() -> None:
     if not HAVE_EXPLAIN:
         st.info("Explanation data not found. Run: .venv/bin/python tools/export_fyp_explain.py")
     else:
-        st.subheader("Which clues do the models rely on?")
+        tree = IMP[IMP["model"] != "RIDGE"]
+        price_w = tree.loc[tree["group"] == "Price", "share"].sum() / tree["share"].sum()
+        st.subheader(f"The tree models spread their weight: price clues carry {price_w:.0%}, business and analyst "
+                     f"clues {1 - price_w:.0%}")
         choice = st.radio("Model", list(MODEL_NAMES.values()), horizontal=True, label_visibility="collapsed")
         mk = {v: k for k, v in MODEL_NAMES.items()}[choice]
         im = IMP[IMP["model"] == mk]
@@ -566,7 +571,7 @@ with tabs[3]:
                           f"daily jump and the past year's fall) are {fair_r:.0%} of the clues and carry "
                           f"**{risk_share:.0%}**.")
             if risk_share > fair_r + 0.08:
-                stands_out += (" Much of the weight sits on risk, and the \"Why it didn't win\" tab found that this is "
+                stands_out += (" Much of the weight sits on risk, and chapter 2 found that this is "
                                "where the models' returns came from: their picks were jumpier than the market.")
             st.markdown(f"""
 **Reading the chart.** The 12 clues this model leaned on most, averaged over its eight yearly refits.
@@ -655,24 +660,22 @@ of how the panel scored all {int(SUR.loc[pick_dec, 'stocks'])} stocks that month
 back the most. Clues are ranked against the other S&P 500 members that month ("top 5%" = better than 95% of them).
 """)
         known = top["ret"].notna().all()
-        for i in range(0, len(top), 5):
-            cols = st.columns(5)
-            for col, (_, r) in zip(cols, top.iloc[i:i + 5].iterrows()):
-                why, against = reasons(CON, pick_dec, r["ric"])
-                if known:
-                    beat = r["ret"] > r["mkt_ret"]
-                    out = (f'<div class="d" style="margin-top:8px">Next month: <b>{pct1(r["ret"])}</b> vs index '
-                           f'{pct1(r["mkt_ret"])} <span style="color:{GOOD if beat else BAD}">'
-                           f'{"✓ beat" if beat else "✗ lagged"}</span></div>')
-                else:
-                    out = '<div class="d" style="margin-top:8px">Outcome not known yet.</div>'
-                li = "".join(f"<li>{html.escape(w)}</li>" for w in why)
-                ag = f'<div class="d" style="margin-top:6px"><b>Against:</b> {html.escape(against[0])}</div>' if against else ""
-                col.html(f"""<div class="step" style="margin-bottom:14px"><div class="n">#{int(r['rank'])} ·
-                {html.escape(str(r['ticker']))}</div><div class="t">{html.escape(str(r['name']))}</div>
-                <div class="d">{html.escape(str(r['sector']))}</div>
-                <div class="d" style="margin-top:8px"><b>Why:</b><ul style="margin:2px 0 0 1.1em;padding:0">{li}</ul></div>
-                {ag}{out}</div>""")
+        trs = ""
+        for _, r in top.iterrows():
+            why, against = reasons(CON, pick_dec, r["ric"])
+            if known:
+                beat = r["ret"] > r["mkt_ret"]
+                out = (f'<b>{pct1(r["ret"])}</b> vs {pct1(r["mkt_ret"])}<br><span style="color:{GOOD if beat else BAD}">'
+                       f'{"beat" if beat else "lagged"}</span>')
+            else:
+                out = f'<span style="color:{MUTED}">not known yet</span>'
+            trs += (f'<tr><td class="n" style="color:{MUTED}">{int(r["rank"])}</td>'
+                    f'<td><span class="tk">{html.escape(str(r["ticker"]))}</span><br>{html.escape(str(r["name"]))}'
+                    f'<br><span style="color:{MUTED};font-size:.84rem">{html.escape(str(r["sector"]))}</span></td>'
+                    f'<td>{"<br>".join(html.escape(w) for w in why)}</td>'
+                    f'<td class="hide-s">{html.escape(against[0]) if against else ""}</td><td class="n">{out}</td></tr>')
+        st.html(f"""<table class="flat"><thead><tr><th class="n">#</th><th>Stock</th><th>Why it ranked high</th>
+        <th class="hide-s">Held back by</th><th class="n">Next month vs index</th></tr></thead><tbody>{trs}</tbody></table>""")
         if known:
             hits = (top["ret"] > top["mkt_ret"]).sum()
             st.caption(f"{hits} of the 10 picks beat the index in the month after {pick_dec:%B %Y}.")
@@ -747,26 +750,40 @@ back the most. Clues are ranked against the other S&P 500 members that month ("t
                     st.caption("Its overall score and its three main reasons this month, as percentiles against the "
                                "other S&P 500 members each month. A reason that only recently jumped is less settled "
                                "than one that has been high for a year.")
-        st.info("**Read this with care.** These reasons describe *how the model ranked* a stock, not *why the stock "
-                "went up or down afterwards*. The \"Why it didn't win\" tab showed the ranking had no real skill once "
-                "risk is counted, so a convincing reason is not a promise.", icon=":material/lightbulb:")
+        meaning("<b>Read this with care.</b> These reasons describe <i>how the model ranked</i> a stock, not <i>why the stock "
+                "went up or down afterwards</i>. Chapter 2 showed the ranking had no real skill once "
+                "risk is counted, so a convincing reason is not a promise.")
 
 # ------------------------------------------------------------------------------------------------ 5 money over time
-with tabs[4]:
-    st.subheader("What would have happened to your money?")
+def sec_money() -> None:
+    e, s = S["ensemble"], S["spx"]
+    st.subheader(f"\\$10,000 became \\{money(1e4 * e['multiple'])}, against \\{money(1e4 * s['multiple'])} in the "
+                 "index, but it fell further on the way")
     c1, c2 = st.columns([1, 3])
     amount = c1.number_input("Amount invested ($)", min_value=1000, max_value=10_000_000, value=10_000, step=1000)
     choice = c2.multiselect("Compare", [k for k in NAMES if k != "spx"], default=["ensemble", "mom", "e10"],
                             format_func=NAMES.get, max_selections=5)
     keys = ["spx", *choice]
-    show(line_chart(keys, amount))
+    fig = line_chart(keys, amount, 440)
+    for k in keys:                                   # end values, written on the chart
+        w = wealth(k, amount)
+        fig.add_annotation(x=w.index[-1], y=w.iloc[-1], text=money(w.iloc[-1]), showarrow=False, xanchor="left",
+                           xshift=6, font=dict(color=color(k), size=12))
+    if "ensemble" in keys:                           # the worst fall, where it happened
+        w = wealth("ensemble", amount)
+        low = (w / w.cummax() - 1).idxmin()
+        fig.add_annotation(x=low, y=w[low], text=f"{low - pd.Timedelta(days=6):%b %Y}: our model {pct(e['worst'])} "
+                           f"from its high, index {pct(s['worst'])}", showarrow=True, arrowhead=0, arrowcolor=INK2,
+                           arrowwidth=1, ax=50, ay=36, xanchor="left", font=dict(color=INK2, size=12))
+    fig.update_layout(margin=dict(l=8, r=70, t=10, b=8))
+    show(fig)
     st.caption(f"Invested at the start of {START:%B %Y}, rebalanced monthly, after trading costs. "
                "Hover over the chart to read any month.")
     st.markdown("**The dips: how far each one fell below its previous high.** Deeper dips are harder to live with: "
                 "a 50% fall needs a 100% gain just to get back to where you were.")
     show(drawdown_chart(keys))
 
-    st.subheader("Year by year")
+    st.markdown("**Year by year**")
     year = M["entry_date"].dt.year
     yr = (1 + M[keys]).groupby(year).prod() - 1
     table = yr.T.rename(index=NAMES)
@@ -788,11 +805,11 @@ with tabs[4]:
                "September). Each year's picks came from a model trained only on earlier years.")
 
 # ------------------------------------------------------------------------------------------------ 6 risk vs reward
-with tabs[5]:
-    st.subheader("Every strategy on one map: reward against risk")
+def sec_risk() -> None:
+    st.subheader("Every strategy we tested sits on or below the index line")
     st.markdown("Further **right** = bigger swings. Higher **up** = more return. The dashed line shows what you get by "
                 "simply splitting money between the S&P 500 and a savings account: any mix sits on that line. "
-                "**A strategy above the line beats the index per unit of risk. Every one we tested sits on or below it.**")
+                "A strategy above the line would beat the index per unit of risk.")
     keys = list(NAMES)
     fig = go.Figure()
     rf_ = S["spx"]["avg_cash"]
@@ -804,13 +821,14 @@ with tabs[5]:
                        yshift=12, font=dict(color=INK2, size=12), xanchor="right")
     # hand-placed labels: the upper-right cluster (models) and the index neighbourhood are crowded
     LABEL_POS = {"mom": "top left", "mlp": "top right", "xgb": "bottom right", "lmart": "bottom left",
-                 "ensemble": "bottom center", "e10": "middle left", "spx": "top left", "e11": "middle right",
-                 "ew": "bottom right", "spx_r1": "middle left"}
+                 "ensemble": "bottom center", "e10": "middle left", "spx": "top left", "e11": "middle left",
+                 "ew": "bottom right", "spx_r1": "middle left", "ens_r1": "middle right", "ens_r2": "bottom right"}
     for k in sorted(keys, key=lambda k: k in COLOR):
         s_ = S[k]
-        key_point = k in ("spx", "ensemble", "e10", "e11")
+        key_point = k in ("spx", "ensemble", "ens_r1", "e10", "e11")
         fig.add_scatter(x=[s_["bumpiness"]], y=[s_["avg"]], mode="markers+text", showlegend=False,
-                        text=[NAMES[k]], textposition=LABEL_POS.get(k, "middle right"),
+                        text=[{"ens_r1": "Regime-aware system"}.get(k, NAMES[k])],
+                        textposition=LABEL_POS.get(k, "middle right"),
                         textfont=dict(color=INK if key_point else MUTED, size=13 if key_point else 11),
                         marker=dict(size=15 if key_point else 10, color=color(k),
                                     line=dict(color="rgba(0,0,0,0)" if not DARK else "#1a1a19", width=2)),
@@ -821,7 +839,7 @@ with tabs[5]:
     fig.update_xaxes(title=dict(text="Typical yearly swing (risk)", font=dict(color=INK2, size=12)), tickformat=".0%",
                      range=[0, xmax])
     show(fig)
-    st.subheader("Scorecard")
+    st.markdown("**Scorecard**")
     rows = [{"Strategy": NAMES[k], "Growth per year": S[k]["growth"], "Typical yearly swing": S[k]["bumpiness"],
              "Worst fall": S[k]["worst"], "Reward per unit of risk": S[k]["score"],
              f"$10,000 became": 1e4 * S[k]["multiple"]} for k in keys]
@@ -834,13 +852,13 @@ with tabs[5]:
                "Differences of less than about 0.3 between two strategies could easily be luck over 7½ years.")
 
 # ------------------------------------------------------------------------------------------------ 7 why
-with tabs[6]:
+def sec_why_not() -> None:
     st.subheader("Reason 1: the model learned to buy jumpy stocks")
     st.markdown(f"Below is how much each portfolio moved, on average, when the whole market moved by 1%. The index is "
                 f"1 by definition. Our model moved **{S['ensemble']['beta']:.1f}×** as much. 2019 to 2026 was a strong "
                 "rising market, so that extra push made money. But anyone can get that push by taking more risk; it "
                 "is not a sign the model knows which companies are better.")
-    order = ["ensemble", "lmart", "mlp", "xgb", "rf", "ridge", "mom", "ew", "spx", "spx_r1", "momrisk", "e7"]
+    order = ["ensemble", "ens_r1", "lmart", "mlp", "xgb", "rf", "ridge", "mom", "ew", "spx", "spx_r1", "momrisk", "e7"]
     order = sorted(order, key=lambda k: S[k]["beta"])
     fig = go.Figure(go.Bar(y=[NAMES[k] for k in order], x=[S[k]["beta"] for k in order], orientation="h",
                            marker=dict(color=[color(k) for k in order], cornerradius=4),
@@ -859,7 +877,8 @@ with tabs[6]:
                 "have earned. A real stock-picking skill would show up as a dot clearly to the right of zero. "
                 "Each line shows the range the true value could plausibly be in; **every range crosses zero**, so "
                 "none of these can be told apart from luck.")
-    order2 = ["ensemble", "e10", "e11", "mom", "mlp", "xgb", "rf", "lmart", "ridge", "momrisk", "e7", "ew", "spx_r1"]
+    order2 = ["ensemble", "ens_r1", "e10", "e11", "mom", "mlp", "xgb", "rf", "lmart", "ridge", "momrisk", "e7", "ew",
+              "spx_r1"]
     order2 = sorted(order2, key=lambda k: S[k]["alpha"])
     se = [abs(S[k]["alpha"] / S[k]["alpha_t"]) if S[k]["alpha_t"] else 0 for k in order2]
     fig = go.Figure(go.Scatter(x=[S[k]["alpha"] for k in order2], y=[NAMES[k] for k in order2], mode="markers",
@@ -868,7 +887,10 @@ with tabs[6]:
                                             width=0),
                                hovertemplate="%{y}: %{x:+.1%} a year<extra></extra>"))
     fig.add_vline(x=0, line_color=INK2, line_width=1.2)
+    fig.add_annotation(x=0, y=1, yref="paper", yanchor="bottom", text="0 = no skill beyond market risk",
+                       showarrow=False, xanchor="left", xshift=6, font=dict(color=INK2, size=12))
     style_fig(fig, 470, "")
+    fig.update_layout(margin=dict(l=8, r=8, t=28, b=8))
     fig.update_layout(hovermode="closest")
     fig.update_xaxes(title=dict(text="Extra return per year beyond what the market exposure explains (95% range)",
                                 font=dict(color=INK2, size=12)), tickformat="+.0%", showgrid=True, gridcolor=GRID)
@@ -886,66 +908,47 @@ The index lost much less this way ({pct1(S['spx']['avg'])} → {pct1(S['spx']['g
 """)
 
 # ------------------------------------------------------------------------------------------------ 8 safer
-with tabs[7]:
-    st.subheader("Four ways we tried to lower the risk")
+def sec_safer() -> None:
     ideas = [
+        ("ens_r1", "Regime-aware system", "Same 10 stocks, but go half into Treasury bills whenever the market is below "
+                   "its 10-month average (the market-weather rule). This is the full system the project is named after."),
+        ("ens_r2", "Volatility target", "Same 10 stocks, but hold less when the market itself has been swinging hard "
+                   "(aim: 16% a year)."),
         ("e10", "Steadier weights", "Same 10 stocks, but less money in the jumpiest ones and more in the calmer ones."),
         ("e11", "Risk-matched", "Same 10 stocks, but only invest as much as makes the swings match the index; the rest "
                 "sits in safe Treasury bills."),
-        ("spx_r1", "Market-weather rule", "Hold the index, but go half into Treasury bills whenever the market is below "
+        ("spx_r1", "Index + market-weather rule", "Hold the index, but go half into Treasury bills whenever the market is below "
                    "its 10-month average (a classic trend rule)."),
         ("e7", "Calmest stocks", "Ignore the model; just buy the 10 stocks with the smallest recent swings."),
     ]
-    base = S["ensemble"]
-    cols = st.columns(4)
-    for col, (k, t, d) in zip(cols, ideas):
+    best = max(S[k]["score"] for k, _, _ in ideas)
+    n = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][len(ideas)]
+    st.subheader(f"{n} ways to lower the risk: all safer, none better than the index per unit of risk"
+                 if best < S["spx"]["score"] else f"{n} ways to lower the risk, and one that beat the index")
+    rows = ""
+    for k, t, d in [("ensemble", NAMES["ensemble"], "The ten picks, equal money in each."),
+                    ("spx", NAMES["spx"], "Hold the whole index."), *ideas]:
         s_ = S[k]
-        vs = "spx" if k in ("spx_r1",) else "ensemble"
-        diff = s_["score"] - S[vs]["score"]
-        who = "our model" if vs == "ensemble" else "the index"
-        if abs(diff) < 0.02:
-            tag = f'<span class="verdict" style="color:{INK2}">safer, about the same reward per unit of risk as {who}</span>'
-        elif diff > 0:
-            tag = f'<span class="verdict" style="color:{GOOD}">safer and better per unit of risk than {who}</span>'
-        else:
-            tag = f'<span class="verdict" style="color:{INK2}">safer, but lower reward per unit of risk than {who}</span>'
-        col.html(f"""<div class="step"><div class="t">{sw(k)}&nbsp; {t}</div><div class="d">{d}</div>
-        <div class="row" style="display:flex;justify-content:space-between;margin-top:12px"><span class="d">Typical swing</span>
-        <b>{pct(s_['bumpiness'])}</b></div>
-        <div class="row" style="display:flex;justify-content:space-between"><span class="d">Worst fall</span><b>{pct(s_['worst'])}</b></div>
-        <div class="row" style="display:flex;justify-content:space-between"><span class="d">Reward per unit of risk</span>
-        <b>{s_['score']:.2f}</b></div><div style="margin-top:10px">{tag}</div></div>""")
-    st.caption(f"For comparison: our model {pct(base['bumpiness'])} swing, {pct(base['worst'])} worst fall, "
-               f"{base['score']:.2f} reward per unit of risk. The S&P 500 index: {pct(S['spx']['bumpiness'])}, "
-               f"{pct(S['spx']['worst'])}, {S['spx']['score']:.2f}.")
+        verdict = ""
+        if k not in ("ensemble", "spx"):
+            vs = "spx" if k == "spx_r1" else "ensemble"
+            diff = s_["score"] - S[vs]["score"]
+            who = "our model" if vs == "ensemble" else "the index"
+            verdict = (f"about the same as {who}" if abs(diff) < 0.02 else
+                       f'<span style="color:{GOOD}">better than {who}</span>' if diff > 0 else f"lower than {who}")
+        ref = k in ("ensemble", "spx")
+        rows += (f'<tr><td class="tk">{sw(k)}&nbsp; {t}</td><td class="hide-s">{d}</td>'
+                 f'<td class="n">{pct(s_["bumpiness"])}</td><td class="n">{pct(s_["worst"])}</td>'
+                 f'<td class="n"><b>{s_["score"]:.2f}</b></td><td class="hide-s" style="color:{MUTED}">'
+                 f'{"reference" if ref else verdict}</td></tr>')
+    st.html(f"""<table class="flat"><thead><tr><th>Version</th><th class="hide-s">What it does</th>
+    <th class="n">Typical swing</th><th class="n">Worst fall</th><th class="n">Reward per unit of risk</th>
+    <th class="hide-s">Reward per unit of risk vs</th></tr></thead><tbody>{rows}</tbody></table>""")
+    st.caption("Reward per unit of risk: higher is better. \"Index + market-weather rule\" is compared with the "
+               "index it holds; the others with our model. The regime-aware system and the volatility target were added "
+               "last, after the other results were known (labelled post-hoc), and were tested on 2019–2026 only.")
 
-    st.write("")
-    a, b = st.columns(2, gap="large")
-    order = ["spx", "ensemble", "e10", "e11", "spx_r1", "e7"]
-    with a:
-        st.markdown("**Reward per unit of risk** (higher is better)")
-        fig = go.Figure(go.Bar(x=[S[k]["score"] for k in order], y=[NAMES[k] for k in order], orientation="h",
-                               marker=dict(color=[color(k) for k in order], cornerradius=4),
-                               text=[f"{S[k]['score']:.2f}" for k in order], textposition="outside",
-                               textfont=dict(color=INK2), hovertemplate="%{y}: %{x:.2f}<extra></extra>"))
-        style_fig(fig, 320, "")
-        fig.update_layout(hovermode="closest", bargap=0.35)
-        fig.update_yaxes(autorange="reversed", showgrid=False)
-        fig.update_xaxes(range=[0, 1.0], showgrid=True, gridcolor=GRID)
-        show(fig)
-    with b:
-        st.markdown("**Worst fall from a high point** (shorter is better)")
-        fig = go.Figure(go.Bar(x=[-S[k]["worst"] for k in order], y=[NAMES[k] for k in order], orientation="h",
-                               marker=dict(color=[color(k) for k in order], cornerradius=4),
-                               text=[pct(S[k]["worst"]) for k in order], textposition="outside",
-                               textfont=dict(color=INK2), hovertemplate="%{y}: fell %{x:.0%}<extra></extra>"))
-        style_fig(fig, 320, "")
-        fig.update_layout(hovermode="closest", bargap=0.35)
-        fig.update_yaxes(autorange="reversed", showgrid=False)
-        fig.update_xaxes(range=[0, 0.45], tickformat=".0%", showgrid=True, gridcolor=GRID)
-        show(fig)
-
-    st.subheader("Risk-matched in action: how much was invested each month")
+    st.markdown("**Risk-matched in action: how much was invested each month**")
     st.markdown("The risk-matched version holds less of the portfolio when its stocks have been swinging hard. On "
                 "average it kept about **{:.0%}** in stocks and the rest in Treasury bills.".format(M["e11_exposure"].mean()))
     fig = go.Figure()
@@ -957,16 +960,18 @@ with tabs[7]:
     fig.update_yaxes(range=[0, 1.05])
     show(fig)
     st.markdown("**The result over time**")
-    show(line_chart(["spx", "ensemble", "e11", "e10"], 1e4, 400))
-    show(drawdown_chart(["spx", "ensemble", "e11", "e10"], 220))
-    st.info("**What this means.** Risk control made the model safer without costing it reward per unit of risk; it "
-            "actually nudged it up. But it cannot create skill the model does not have. The risk-matched version had a "
-            "smaller worst fall than the index at similar swings, yet still a lower reward per unit of risk.",
-            icon=":material/lightbulb:")
+    show(line_chart(["spx", "ensemble", "ens_r1", "e11", "e10"], 1e4, 400))
+    show(drawdown_chart(["spx", "ensemble", "ens_r1", "e11", "e10"], 220))
+    g, e = S["ens_r1"], S["ensemble"]
+    meaning("<b>What this means.</b> Weighting and sizing the model's own picks (steadier weights, risk-matched) made it "
+            "safer without costing it reward per unit of risk; it actually nudged it up. The market-weather rule, the "
+            f"regime part of the system, cut our model's worst fall from {pct(e['worst'])} to {pct(g['worst'])}, but it "
+            f"also lowered its reward per unit of risk ({e['score']:.2f} → {g['score']:.2f}): the months it stepped aside "
+            "were mostly the sharp rebounds, when jumpy stocks gain most. None of them creates skill the model does not "
+            "have, and none beat the index per unit of risk.")
 
 # ------------------------------------------------------------------------------------------------ 9 trust
-with tabs[8]:
-    st.subheader("Can the system tell when its own picks are trustworthy?")
+def sec_trust() -> None:
     st.markdown("""
 Each month the system also gives a **confidence level** for its picks, built from four checks:
 do the five models **agree**, how **clearly** the top picks lead, how **stable** the picks are from last month,
@@ -978,6 +983,10 @@ and how **complete** the data is. If confidence meant anything, high-confidence 
     g = ev.groupby("confidence")["vs index"].agg(["mean", "count", lambda s: (s > 0).mean()])
     g.columns = ["mean", "months", "beat"]
     g = g.loc[["normal", "cautious", "no strong recommendation"]]
+    hi, lo = g.loc["normal", "beat"], g.loc["no strong recommendation", "beat"]
+    st.subheader(f"The confidence level did not help: high-confidence months beat the index {hi:.0%} of the time, "
+                 f"low-confidence months {lo:.0%}" if hi <= lo + 0.05 else
+                 f"High-confidence months beat the index {hi:.0%} of the time, low-confidence months {lo:.0%}")
     a, b = st.columns([3, 2], gap="large")
     with a:
         fig = go.Figure(go.Bar(x=[label[i] for i in g.index], y=g["beat"],
@@ -996,12 +1005,12 @@ and how **complete** the data is. If confidence meant anything, high-confidence 
 **Answer: no.** In high-confidence months the picks beat the index in only **{g.loc['normal','beat']:.0%}** of
 months, no better than low-confidence months ({g.loc['no strong recommendation','beat']:.0%}).
 
-A confidence gauge can only work if there is real skill underneath for it to detect, and the earlier tabs showed
+A confidence gauge can only work if there is real skill underneath for it to detect, and chapter 2 showed
 there is not. So the system's honest default message is **"no strong recommendation"**.
 """)
         st.caption(f"{len(ev)} months from {ev.index[0]:%b %Y}; the first 24 months were used to calibrate the levels.")
     if HAVE_EXTRA:
-        st.subheader("Two more checks from the original plan")
+        st.markdown("**Two more checks from the original plan**")
         st.markdown("""
 The project plan listed two further warning signs. They are shown here for completeness but are **not** part of the
 confidence level above, because that level's rules were fixed before testing.
@@ -1030,8 +1039,8 @@ confidence level above, because that level's rules were fixed before testing.
                        f"{1 - ex['missing_rate'].iloc[-1]:.0%} of clues present.")
 
 # ------------------------------------------------------------------------------------------------ 10 fair test
-with tabs[9]:
-    st.subheader("Was it a fair test?")
+def sec_fair() -> None:
+    st.subheader("A fair test: six common back-test shortcuts, all ruled out")
     st.markdown("Many investment back-tests look great because of hidden shortcuts. These are the ones we ruled out.")
     checks = [
         ("No peeking at the future", "Every decision uses only information available that day, and trades happen the "
@@ -1046,14 +1055,11 @@ with tabs[9]:
         (f"Every attempt counted ({N_TRIED})", "Try enough ideas and one will look good by luck. We count every "
          "version tried and adjust for it; with that adjustment, none of the results is convincing."),
     ]
-    for i, (t, d) in enumerate(checks):
-        if i % 3 == 0:
-            cols = st.columns(3)
-        cols[i % 3].html(f'<div class="step" style="margin-bottom:14px"><div class="t">{CHECK}<span>{t}</span></div>'
-                         f'<div class="d">{d}</div></div>')
+    st.html('<ul class="checks">' + "".join(f"<li>{CHECK}<div><b>{t}</b><span>{d}</span></div></li>" for t, d in checks)
+            + "</ul>")
     PC = ROOT / "reports/fyp_final/phase_c"
     if (PC / "summary.json").exists():
-        st.subheader("Did it hold up on a decade it had never seen?")
+        st.subheader("On an untouched earlier decade, the same answers came back")
         st.markdown("""
 After all the tests above were finished, the whole method was run **once** on an untouched earlier decade,
 2006–2015, which includes the 2008 financial crisis and companies such as Lehman Brothers that went bust. The models
@@ -1097,7 +1103,8 @@ like insurance: useful in long, slow crashes, costly in quick ones.
     st.subheader("Limits to keep in mind")
     st.markdown("""
 - **Two periods, one slow crash.** 2019 to 2026 had only short, sharp crashes. The untouched 2006–2015 check adds
-  the slow 2008 decline, but one such crash is too few to say how much the market-weather rule really protects.
+  the slow 2008 decline, but one such crash is too few to say how much the market-weather rule really protects. The
+  full regime-aware system (our model + the rule) was only tested on 2019–2026.
 - **Seven and a half years is short.** Differences of a few points a year between strategies are within what luck
   alone can produce over this length of time.
 - **Large US companies only.** Nothing here says anything about small companies or other countries.
@@ -1114,15 +1121,25 @@ def _fmt(d) -> str:
     return f"{pd.Timestamp(d):%-d %b %Y}"
 
 
-with tabs[10]:
+SITE_URL = "https://kkkkicu.github.io/regime-aware-stock-ranking-fyp/"
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _public_site() -> dict | None:
+    from lab import fyp_site as fs
+    return fs.published()
+
+
+def sec_update() -> None:
     st.subheader("Bring the dashboard up to date")
     st.markdown("""
 For someone with **LSEG Workspace** access. The model decides once a month, at the month-end close, so updating
-means fetching the month-ends the dashboard has not seen yet. Three steps, about an hour at the terminal:
+means fetching the month-ends the dashboard has not seen yet. About an hour at the terminal:
 
 1. **Download** the workbook below. It already holds every formula, the list of stocks and the right dates.
 2. **Run it** at the LSEG terminal and save it.
-3. **Upload** the saved file here. The checks, the scoring and the refresh of every tab then run by themselves.
+3. **Upload** the saved file here. The checks, the scoring and the refresh of every chapter then run by themselves.
+4. **Publish** the public website (bottom of this page), so it shows the new picks. This dashboard stays on this computer.
 """)
     try:
         from lab import fyp_update as fu
@@ -1229,6 +1246,81 @@ means fetching the month-ends the dashboard has not seen yet. Three steps, about
                 if st.button("Show the updated dashboard", icon=":material/refresh:"):
                     st.session_state.pop("last_update", None)
                     st.rerun()
+
+    st.markdown("#### Update the public website")
+    st.markdown("The [public website](%s) shows results only: returns, risk, costs and the picks in plain words, never "
+                "LSEG data. After a month is scored here, rebuild the page and publish it so the new picks appear there."
+                % SITE_URL)
+    try:
+        from lab import fyp_site as fs
+        ready_to_show = fs.exports_latest()
+        public = _public_site()
+        cols = st.columns(2)
+        cols[0].html(f'<div class="kpi"><div class="lab">Newest picks on this computer</div><div class="val" '
+                     f'style="font-size:1.25rem">{_fmt(ready_to_show) if ready_to_show else "none"}</div>'
+                     f'<div class="note">what a rebuild puts on the page</div></div>')
+        cols[1].html(f'<div class="kpi"><div class="lab">Newest picks on the public website</div><div class="val" '
+                     f'style="font-size:1.25rem">{_fmt(public["picks"]) if public else "not reachable"}</div>'
+                     f'<div class="note">{"page built " + _fmt(public["built"]) if public else "check the internet connection"}</div></div>')
+        st.write("")
+        behind = bool(public and ready_to_show and ready_to_show > public["picks"])
+        if public and not behind:
+            st.caption("The public website already shows the newest picks. Publishing again only refreshes the build date.")
+        if st.button("Rebuild and publish the website", type="primary" if behind else "secondary", icon=":material/public:"):
+            with st.status("Publishing the website...", expanded=True) as box:
+                try:
+                    st.write("Rebuilding the page from the dashboard results...")
+                    built = fs.build()
+                    st.write(f"Checked: no LSEG data on the page. Picks {_fmt(built['picks'])}. Pushing to GitHub Pages...")
+                    commit = fs.publish()
+                    box.update(label="Published", state="complete")
+                    st.success(f"Published (commit {commit[:7]}). GitHub Pages takes about a minute to show it at {SITE_URL}",
+                               icon=":material/check_circle:")
+                    _public_site.clear()
+                except Exception as err:
+                    box.update(label="Not published", state="error")
+                    st.error(f"{err}\n\nPublishing needs git and push access to the GitHub repository "
+                             "(`gh auth login` on this computer).", icon=":material/error:")
+    except Exception as err:
+        st.info(f"The website tools are not available here ({type(err).__name__}).", icon=":material/info:")
     st.caption("The workbook's data stay on this computer (data/lseg/live/, never uploaded anywhere). Orders are not "
                "sent from here: to trade the new picks on the Alpaca paper account, run "
                "`tools/paper_trade.py plan` and then `submit` for the newest month.")
+
+
+# ------------------------------------------------------------------------------------------------ chapters
+# Four questions in reading order (design: docs/superpowers/specs/2026-12-07-fyp-dashboard-guided-questions-design.md).
+CHAPTERS = {"Did it beat the index?": [sec_answer, sec_money, sec_risk],
+            "Why not?": [sec_how, sec_why_not, sec_safer],
+            "Can you trust a pick?": [sec_picks, sec_why_picks, sec_trust, sec_fair],
+            "Update the data": [sec_update]}
+TITLES = list(CHAPTERS)
+
+
+def _go(title: str) -> None:
+    st.session_state["chapter"] = title
+    st.session_state["_to_top"] = True
+
+
+if "chapter" not in st.session_state:
+    q = st.query_params.get("c", "1")
+    st.session_state["chapter"] = TITLES[int(q) - 1] if q in ("1", "2", "3", "4") else TITLES[0]
+chapter = st.segmented_control("Chapter", TITLES, key="chapter", label_visibility="collapsed",
+                               format_func=lambda t: f"{TITLES.index(t) + 1}  {t}") or TITLES[0]
+st.query_params["c"] = str(TITLES.index(chapter) + 1)
+if st.session_state.pop("_to_top", False):
+    import streamlit.components.v1 as components
+    components.html("<script>const up = () => window.parent.document.querySelector('[data-testid=\"stMain\"]')"
+                    "?.scrollTo({top: 0}); up(); [100, 400, 900].forEach(t => setTimeout(up, t));</script>", height=0)
+st.html('<div class="rule"></div>')
+
+for i, section in enumerate(CHAPTERS[chapter]):
+    if i:
+        st.html('<div class="rule" style="margin-top:2.4rem"></div>')
+    section()
+
+n = TITLES.index(chapter)
+if n < 2:
+    st.html('<div class="rule" style="margin-top:2.4rem"></div>')
+    st.button(f"Next question: {TITLES[n + 1]}", on_click=_go, args=(TITLES[n + 1],), icon=":material/arrow_forward:",
+              key="next")

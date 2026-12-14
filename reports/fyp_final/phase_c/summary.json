@@ -1,0 +1,107 @@
+{
+ "protocol": "reports/fyp_final/PROTOCOL.md section 6",
+ "run_seconds": 151,
+ "code_sha256_12": {
+  "tools/run_phase_c.py": "5cf44ac9af1e",
+  "lab/phase_c.py": "17b084e88ed2",
+  "lab/fyp_models.py": "78c195bacfbe",
+  "lab/fyp_rq.py": "8710aaaed60b",
+  "lab/fyp_features.py": "1e13b257d8b7"
+ },
+ "git_head": "69045d5",
+ "usability": {
+  "member_months": 54045,
+  "decisions": 108,
+  "label_share": 0.9978536404847812,
+  "price_features_complete_share": 0.9610509760384864,
+  "cap_weighted_corr_with_spxtr": 0.9996045922927953,
+  "tracking_error_ann": 0.0056997479759940345,
+  "label_sources": {
+   "daily_tri": 53899,
+   "none": 116,
+   "monthly_tr": 30
+  },
+  "cap_sources": {
+   "lseg": 42100,
+   "ni_eps_estimate": 9893,
+   "missing": 2052
+  },
+  "passes": true
+ },
+ "enet_degenerate": true,
+ "linear_model_used": "RIDGE_FC",
+ "c1_confirmed": {
+  "LMART_FC \u2212 MOMRISK": false,
+  "LMART_FC \u2212 RIDGE_FC": false,
+  "RIDGE_FC \u2212 MOMRISK": false
+ },
+ "c2_verdicts": {
+  "S&P 500 TR / R1": "directional improvement",
+  "S&P 500 TR / R2": "directional improvement",
+  "MOMRISK top-10 / R1": "directional improvement",
+  "MOMRISK top-10 / R2": "directional improvement",
+  "LMART top-10 / R1": "no improvement",
+  "LMART top-10 / R2": "no improvement"
+ },
+ "c3": {
+  "evaluation_months": 46,
+  "first_evaluated": "2012-02-29",
+  "states": {
+   "normal": 19,
+   "no strong recommendation": 17,
+   "cautious": 10
+  },
+  "spearman_rho": -0.12488436632747454,
+  "nw_t": -0.882311450252431,
+  "normal_minus_other_per_month": -0.0003051017679237976,
+  "normal_minus_other_90ci": [
+   -0.013356729101066254,
+   0.01337331399997121
+  ],
+  "reliability_informative": false,
+  "development_rho": -0.0284938941655359,
+  "same_sign_as_development": true,
+  "confirmed": false,
+  "abstention_sharpe": 0.5231704639219852,
+  "always_sharpe": 0.6210930022010507,
+  "spx_sharpe_same_months": 1.016021215970817
+ },
+ "c4": "nothing promoted from the explorations",
+ "better_than_benchmark": {
+  "ENS_FC": {
+   "Sharpe": 0.70820219197271,
+   "SPX Sharpe": 0.9229998558688878,
+   "\u0394Sharpe": -0.21479766389617783,
+   "\u0394Sharpe 90% CI": [
+    -0.5336467425925816,
+    0.04880953374294348
+   ],
+   "NW t excess": 0.4734615502820872,
+   "better than benchmark here": false
+  },
+  "LMART_FC": {
+   "Sharpe": 0.8305740697271937,
+   "SPX Sharpe": 0.9229998558688878,
+   "\u0394Sharpe": -0.09242578614169406,
+   "\u0394Sharpe 90% CI": [
+    -0.4719711435451189,
+    0.19905302988591134
+   ],
+   "NW t excess": 1.0908380854242254,
+   "better than benchmark here": false
+  },
+  "MOMRISK": {
+   "Sharpe": 0.9406847794814222,
+   "SPX Sharpe": 0.9229998558688878,
+   "\u0394Sharpe": 0.017684923612534376,
+   "\u0394Sharpe 90% CI": [
+    -0.40328345455443104,
+    0.3579653070262714
+   ],
+   "NW t excess": -0.7330769081301444,
+   "better than benchmark here": false
+  }
+ },
+ "variants_added": 0,
+ "variant_count_project": 64
+}

@@ -1,0 +1,7 @@
+base,rule,months,ΔSharpe,ΔSharpe 90% CI,ΔSortino,Δ max drawdown (pts),avg exposure,verdict,development verdict,same signs as development,counts as confirmation
+S&P 500 TR,R1,108,0.13358,"[-0.12, +0.32]",0.20870,21.12121,0.87500,directional improvement,no improvement,False,False
+S&P 500 TR,R2,108,0.14511,"[-0.11, +0.37]",0.22165,21.86107,0.86759,directional improvement,no improvement,False,False
+MOMRISK top-10,R1,108,0.20526,"[-0.07, +0.39]",0.32374,19.95912,0.87500,directional improvement,no improvement,False,True
+MOMRISK top-10,R2,108,0.18678,"[-0.08, +0.43]",0.28741,18.58423,0.86759,directional improvement,no improvement,False,True
+LMART top-10,R1,71,-0.10926,"[-0.24, -0.00]",-0.33187,3.33199,0.93662,no improvement,no improvement,True,True
+LMART top-10,R2,71,-0.04541,"[-0.12, +0.02]",-0.18801,3.35652,0.93721,no improvement,no improvement,True,True
