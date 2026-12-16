@@ -106,5 +106,49 @@ class PaperOnly(unittest.TestCase):
         self.assertEqual(sess.request.call_args[1]["json"]["time_in_force"], "day")
 
 
+class PaperTrack(unittest.TestCase):
+    # Alpaca stamps each daily account value at 8 pm New York time (01:00 UTC the next day); SPY bars at midnight.
+    ts = [int(pd.Timestamp(f"2026-12-{d} 20:00", tz="America/New_York").timestamp()) for d in ("08", "09", "10", "14")]
+    history = {"timestamp": ts, "equity": [100000.0, 100879.26, 96299.90, 94553.25]}
+    bars = [{"t": f"2026-12-{d}T05:00:00Z", "c": c} for d, c in
+            (("08", 724.57), ("09", 724.61), ("10", 703.47), ("11", 705.35), ("14", 697.40))]
+
+    def test_account_values_keep_their_new_york_dates(self):
+        t = fl.paper_track(self.history, self.bars, pd.Timestamp("2026-12-09 14:31", tz="UTC"))
+        self.assertEqual([str(d.date()) for d in t.index], ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-14"])
+        self.assertAlmostEqual(t.loc["2026-12-14", "portfolio"], 0.9455325)
+        self.assertAlmostEqual(t.loc["2026-12-14", "SPY"], 697.40 / 724.57)
+
+    def test_baseline_is_the_close_before_the_first_fill(self):
+        t = fl.paper_track(self.history, self.bars, pd.Timestamp("2026-12-09 14:31", tz="UTC"))
+        self.assertEqual(str(t.index[0].date()), "2026-12-08")
+        self.assertEqual(t.iloc[0].tolist(), [1.0, 1.0])
+        self.assertAlmostEqual(t.loc["2026-12-09", "SPY"], 724.61 / 724.57)
+
+
+class SitePortfolio(unittest.TestCase):
+    orders = [
+        {"symbol": "NVDA", "side": "buy", "filled_at": "2026-12-09T14:31:05Z", "filled_qty": "76.8373", "filled_avg_price": "130.144978"},
+        {"symbol": "COF", "side": "buy", "filled_at": "2026-12-09T14:32:00Z", "filled_qty": "56.1797", "filled_avg_price": "178"},
+        {"symbol": "XYZ", "side": "buy", "filled_at": None, "filled_qty": "0", "filled_avg_price": None},
+    ]
+    history = PaperTrack.history
+
+    def test_positions_cost_and_weights(self):
+        p = fl.site_portfolio(self.orders, self.history, cash=0.09)
+        self.assertEqual(p["trade_date"], "2026-12-09")
+        self.assertEqual([x["ticker"] for x in p["positions"]], ["NVDA", "COF"])
+        self.assertAlmostEqual(p["positions"][0]["cost"], round(76.8373 * 130.144978, 2))
+        self.assertAlmostEqual(sum(x["weight"] for x in p["positions"]), 1.0, places=6)
+        self.assertAlmostEqual(p["invested"], round(76.8373 * 130.144978 + 56.1797 * 178, 2))
+
+    def test_value_is_the_latest_close_on_its_new_york_date(self):
+        p = fl.site_portfolio(self.orders, self.history, cash=0.09)
+        self.assertEqual(p["as_of"], "2026-12-14")
+        self.assertEqual(p["value"], 94553.25)
+        self.assertEqual(p["cash"], 0.09)
+        self.assertEqual(p["fees"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

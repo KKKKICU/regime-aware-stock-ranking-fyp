@@ -194,18 +194,15 @@ def cmd_status(args) -> None:
     if not fills:
         print("no filled orders yet")
         return
-    start = min(pd.Timestamp(o["filled_at"]) for o in fills).tz_convert("America/New_York").normalize()
-    h = client.portfolio_history("3M", "1D")
-    eq = pd.Series(h["equity"], index=pd.to_datetime(h["timestamp"], unit="s").normalize(), dtype=float)
-    eq = eq[(eq.index >= start.tz_localize(None)) & (eq > 0)]
-    spy = pd.DataFrame(client.daily_bars("SPY", str(start.date())))
-    spy = pd.Series(spy["c"].to_numpy(float), index=pd.to_datetime(spy["t"]).dt.tz_localize(None).dt.normalize())
-    track = pd.DataFrame({"portfolio": eq / eq.iloc[0], "SPY": spy / spy.iloc[0]}).dropna()
+    first = min(pd.Timestamp(o["filled_at"]) for o in fills)
+    start = first.tz_convert(fl.NY).normalize()
+    spy_from = str((start - pd.Timedelta(days=10)).date())       # include the close before the first fill
+    track = fl.paper_track(client.portfolio_history("3M", "1D"), client.daily_bars("SPY", spy_from), first)
     fl.LIVE_REPORTS.mkdir(parents=True, exist_ok=True)
     track.to_csv(fl.LIVE_REPORTS / "track.csv")
     print(track.tail(10).round(4).to_string())
     last = track.iloc[-1] - 1
-    print(f"since {start.date()}: portfolio {last['portfolio']:+.2%}, SPY {last['SPY']:+.2%} (price return; "
+    print(f"since the {track.index[0].date()} close: portfolio {last['portfolio']:+.2%}, SPY {last['SPY']:+.2%} (price return; "
           "a few weeks is not evidence)")
 
 

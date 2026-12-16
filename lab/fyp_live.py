@@ -262,3 +262,48 @@ def order_plan(weights: dict[str, float], equity: float, positions: dict[str, fl
     order = {"SELL_ALL": 0, "SELL": 1, "BUY": 2, "HOLD": 3}
     out = pd.DataFrame(rows, columns=["symbol", "current_value", "target_value", "action", "notional"])
     return out.sort_values(["action", "symbol"], key=lambda s: s.map(order) if s.name == "action" else s).reset_index(drop=True)
+
+
+NY = "America/New_York"
+
+
+def paper_track(history: dict, spy_bars: list[dict], first_fill: pd.Timestamp) -> pd.DataFrame:
+    """Paper account value and SPY, both 1.0 at the last close before the first fill, indexed by New York date.
+
+    Alpaca stamps each daily account value at 8 pm New York time, which is the next calendar day in UTC, so the
+    timestamps are converted to New York time before taking the date. SPY bars are dated the same way."""
+    eq = pd.Series(history["equity"], dtype=float,
+                   index=pd.to_datetime(history["timestamp"], unit="s", utc=True).tz_convert(NY).tz_localize(None).normalize())
+    eq = eq[eq > 0]
+    fill_day = pd.Timestamp(first_fill).tz_convert(NY).tz_localize(None).normalize()
+    before = eq.index[eq.index < fill_day]
+    eq = eq[eq.index >= (before.max() if len(before) else fill_day)]
+    spy = pd.Series([float(b["c"]) for b in spy_bars],
+                    index=pd.to_datetime([b["t"] for b in spy_bars], utc=True).tz_convert(NY).tz_localize(None).normalize())
+    track = pd.DataFrame({"portfolio": eq, "SPY": spy}).dropna()
+    return track / track.iloc[0]
+
+
+def site_portfolio(orders: list[dict], history: dict, cash: float, fees: float = 0.0) -> dict:
+    """The public website's portfolio block: the first decision's buy fills and the latest closing account value.
+
+    Prices and shares come from the broker's fills, never from LSEG, so the block is safe to publish."""
+    buys = [o for o in orders if o.get("side") == "buy" and o.get("filled_at") and float(o.get("filled_qty") or 0) > 0]
+    if not buys:
+        raise ValueError("no filled buy orders")
+    first = min(pd.Timestamp(o["filled_at"]) for o in buys).tz_convert(NY)
+    day = [o for o in buys if pd.Timestamp(o["filled_at"]).tz_convert(NY).date() == first.date()]
+    rows = {}
+    for o in day:
+        q, px = float(o["filled_qty"]), float(o["filled_avg_price"])
+        r = rows.setdefault(o["symbol"], [0.0, 0.0])
+        r[0] += q
+        r[1] += q * px
+    invested = sum(c for _, c in rows.values())
+    positions = [{"ticker": s, "qty": round(q, 6), "price": round(c / q, 4), "cost": round(c, 2), "weight": c / invested}
+                 for s, (q, c) in rows.items()]
+    eq = pd.Series(history["equity"], dtype=float,
+                   index=pd.to_datetime(history["timestamp"], unit="s", utc=True).tz_convert(NY).tz_localize(None).normalize())
+    eq = eq[eq > 0]
+    return {"trade_date": str(first.date()), "as_of": str(eq.index[-1].date()), "value": round(float(eq.iloc[-1]), 2),
+            "positions": positions, "invested": round(invested, 2), "cash": round(float(cash), 2), "fees": round(fees, 2)}

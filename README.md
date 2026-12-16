@@ -1,16 +1,42 @@
 # Regime-Aware Machine Learning System for Large-Cap Stock Ranking
 
 Source code for the Final Year Project *Developing a Regime Aware Machine Learning System for Large Capitalization
-Stock Ranking and Portfolio Decisions* (Wong Shi Hong, TP071359, Asia Pacific University, BSc Computer Science
-with a specialism in Data Analytics).
+Stock Ranking and Portfolio Decisions*.
+
+- **Student:** Wong Shi Hong, TP071359, APD3F2605CS(DA)
+- **Programme:** BSc Computer Science with a specialism in Data Analytics, Asia Pacific University
+- **Supervisor:** Ts. Mohammad Namazee Bin Mohd Nizam
+- **Second marker:** Ms. Hairul Aysa Binti Abdul Halim Sithiq
+
+## Links
+
+| What | Where |
+|---|---|
+| Source code (this repository) | https://github.com/KKKKICU/regime-aware-stock-ranking-fyp |
+| Public results website | https://kkkkicu.github.io/regime-aware-stock-ranking-fyp/ |
+| Executed notebooks, readable in the browser | https://github.com/KKKKICU/regime-aware-stock-ranking-fyp/tree/main/notebooks/fyp_lseg |
+
+## What the system does
 
 The system ranks the point-in-time members of the S&P 500 once a month, builds a top-10 portfolio, can reduce
 market exposure with a trend or volatility rule, and reports how reliable each month's recommendation is. Every
 model is evaluated out of sample with an expanding walk-forward test (2019–2026) and confirmed once on an earlier
-sample (2006–2015). Results are shown in a Streamlit dashboard and, for a live demonstration, sent to an Alpaca
-**paper** trading account.
+sample (2006–2015). Results are shown in a Streamlit dashboard and a public website. For a live demonstration, the
+picks are sent to an Alpaca **paper** trading account.
 
 This is research software, not investment advice.
+
+## What you can run, with and without the data
+
+The market data come from LSEG Workspace under the university's licence, so they are not in this repository (see
+`DATA_NOT_INCLUDED.md`).
+
+| Without the licensed data | Needs the licensed LSEG data |
+|---|---|
+| Install the project and run the unit tests | Parse the LSEG workbooks and build the modelling panel |
+| Read the executed notebooks 01–11 with all their tables and charts (on GitHub, or locally in Jupyter) | Re-execute the notebooks and rerun the walk-forward models |
+| Visit the public results website | Run the Streamlit dashboard (it reads the exports built from the data) |
+| Read the protocols and results write-ups in `reports/` | Score a new month and paper trade |
 
 ## Repository layout
 
@@ -28,7 +54,7 @@ lab/                        Core library
   fyp_live.py, alpaca_paper.py live scoring and the paper-trading client (paper endpoint only)
   fyp_update.py               monthly data update used by the dashboard
   fyp_site.py                 builds the public results website
-tools/                      Command-line entry points (see "Running" below)
+tools/                      Command-line entry points (see "Running the full pipeline" below)
 notebooks/fyp_lseg/         Notebooks 01–11: EDA, pre-processing, modelling, tuning, RQ1–RQ3, diagnostics,
                             explorations and the regime-aware system. src/ holds their plain-Python sources.
 tests/                      Unit tests (unittest)
@@ -37,42 +63,105 @@ reports/ml_comparison/      Protocol and results of the first model comparison, 
 reports/lseg_data_request/  Builders for the LSEG extraction workbooks and the field coverage tests
 ```
 
-## Setup
+## Setup (step by step)
+
+### 1. Install the requirements
+
+- **Python 3** (tested with Python 3.14 on macOS). Check it with `python3 --version`.
+- **Git** (optional; you can also download the repository as a ZIP from GitHub).
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/KKKKICU/regime-aware-stock-ranking-fyp.git
+cd regime-aware-stock-ranking-fyp
+```
+
+If you have the ZIP instead, unzip it and open a terminal in the unzipped folder.
+
+### 3. Create a virtual environment and install the packages
+
+macOS or Linux:
 
 ```bash
 python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
-cp .env.example .env        # only needed for paper trading; add Alpaca PAPER keys
 ```
 
-## Running
+Windows (Command Prompt or PowerShell):
 
-**Tests** (no data needed):
+```bat
+py -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+On Windows, write `.venv\Scripts\python` wherever this README says `.venv/bin/python`.
+
+### 4. Run the unit tests (no data needed)
 
 ```bash
 .venv/bin/python -m unittest tests.test_benchmark_eval tests.test_fyp_pipeline tests.test_fyp_explain \
   tests.test_fyp_shap tests.test_fyp_live tests.test_fyp_update tests.test_fyp_site tests.test_regime tests.test_phase_c
 ```
 
-98 tests; 2 are skipped when the licensed data are absent. `tests/test_benchmark_eval.py` includes the
-future-corruption test: it changes every price after a decision date and checks that the features at that date
-do not change.
+102 tests; 2 are skipped when the licensed data are absent. `tests/test_benchmark_eval.py` includes the future-corruption test: it changes every price after a
+decision date and checks that the features at that date do not change.
 
-The remaining steps need the licensed LSEG data (see `DATA_NOT_INCLUDED.md`).
+### 5. Read the notebooks
 
-| Step | Command |
+The notebooks are stored with their outputs, so they can be read without running anything:
+
+- **In the browser:** open them on GitHub (link above).
+- **Locally in Jupyter:**
+  ```bash
+  .venv/bin/python -m pip install notebook
+  .venv/bin/python -m notebook notebooks/fyp_lseg
+  ```
+
+| Notebook | Content |
 |---|---|
-| Build and execute the notebooks | `.venv/bin/python tools/build_notebooks.py [01 02 ...]` |
-| First model comparison (notebooks 03–04) | `.venv/bin/python tools/run_ml_comparison.py default\|tuned` |
-| Final walk-forward run (RQ1) | `.venv/bin/python tools/run_fyp_final.py rq1` |
-| Phase C confirmation, 2006–2015 | `.venv/bin/python tools/run_phase_c.py build\|quality\|confirm` |
-| Dashboard data | `tools/export_fyp_dashboard.py`, `tools/export_fyp_explain.py`, `tools/export_fyp_shap.py` |
-| Report figures | `.venv/bin/python tools/export_report_figures.py` |
-| Dashboard | `.venv/bin/python -m streamlit run fyp_app.py` |
-| Paper trading | `.venv/bin/python tools/paper_trade.py check\|score\|plan\|submit\|status` |
+| 01_eda | Exploratory data analysis: inventory, point-in-time universe, returns, fundamentals, the short-interest trap |
+| 02_preprocessing | Timing rules, identity repair, labels, features, leakage checks, walk-forward design |
+| 03_modelling | The five models and the ensemble: training checks, rank IC, deciles, portfolios, feature importance |
+| 04_tuning_and_comparison | Hyper-parameter tuning and the final model comparison |
+| 05–07 | Research questions RQ1 (ranking), RQ2 (regime exposure), RQ3 (reliability) |
+| 08–11 | Diagnostics, explorations and the full regime-aware system |
+
+## Running the full pipeline (needs the licensed LSEG data)
+
+Run these from the project folder, in this order. The examiners can be shown the data on request.
+
+| Step | What it does | Command |
+|---|---|---|
+| 1. Build the extraction workbooks | One Excel workbook per data phase, with the LSEG formulas (needs the point-in-time membership list, which is not included) | `.venv/bin/python reports/lseg_data_request/build_terminal_workbooks.py` |
+| 2. Run them at an LSEG Workspace terminal | Refresh every sheet, save, and put the files in `~/Downloads` with the names listed in `lab/lseg_ingest.py` | (at the terminal) |
+| 3. Parse the workbooks | Tidy tables in `data/lseg/phase_abd/` | `.venv/bin/python lab/lseg_ingest.py` |
+| 4. EDA and pre-processing | Executes notebooks 01–02 and saves the modelling panel | `.venv/bin/python tools/build_notebooks.py 01 02` |
+| 5. First model comparison | Default and tuned models (notebooks 03–04) | `.venv/bin/python tools/run_ml_comparison.py default` then `tuned` |
+| 6. Final walk-forward run | All rankers, 2019–2026 (RQ1) | `.venv/bin/python tools/run_fyp_final.py rq1` |
+| 7. Research-question notebooks | RQ1–RQ3, diagnostics, explorations | `.venv/bin/python tools/build_notebooks.py 03 04 05 06 07 08 09 10 11` |
+| 8. Confirmation sample, 2006–2015 | Run once | `.venv/bin/python tools/run_phase_c.py build`, `quality`, `confirm` |
+| 9. Dashboard data | Monthly series, explanations, SHAP values | `tools/export_fyp_dashboard.py`, `tools/export_fyp_explain.py`, `tools/export_fyp_shap.py` |
+| 10. Report figures | Charts used in the report | `.venv/bin/python tools/export_report_figures.py` |
+| 11. Dashboard | Opens at http://localhost:8501 | `.venv/bin/python -m streamlit run fyp_app.py` |
+| 12. Public website | Rebuilds `reports/fyp_final/website/index.html` | `.venv/bin/python reports/fyp_final/website/build_site.py` |
 
 Every strategy was pre-registered in `reports/fyp_final/PROTOCOL.md` before it was run, and every variant tried is
 counted in `reports/fyp_final/EXPLORATION_LOG.md`. The main findings are in `reports/fyp_final/RESULTS.md`.
+
+### The dashboard
+
+`fyp_app.py` has four chapters:
+1. Did it beat the index?
+2. Why not?
+3. Can you trust a pick?
+4. Update the data.
+
+Chapter 4 is the monthly pipeline. It lists the missing month-ends and builds one LSEG workbook for them. You run
+that workbook at the terminal and upload it. Chapter 4 then checks and scores it, refreshes the dashboard, and can
+republish the public website.
 
 ## Paper trading with Alpaca (step by step)
 
@@ -137,6 +226,13 @@ The model makes one decision a month, at the month-end close, and holds for a mo
    ```bash
    .venv/bin/python tools/paper_trade.py status
    ```
+   This writes `reports/fyp_final/live/track.csv`: the account and SPY, both 1.0 at the close before the first fill.
+7. **Update the public website** with the positions and the latest account value:
+   ```bash
+   .venv/bin/python tools/export_site_portfolio.py
+   .venv/bin/python reports/fyp_final/website/build_site.py
+   ```
+   Then publish it from the dashboard's **Update the data** tab ("Rebuild and publish the website").
 
 Notes:
 - **Missed months** are not lost: the next workbook asks for every missing month-end, and they are scored in order.

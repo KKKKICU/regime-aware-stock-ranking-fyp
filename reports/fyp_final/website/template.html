@@ -115,6 +115,7 @@ tbody tr:hover { background: var(--raise); }
 td .tk { font-weight: 700; color: var(--ink); }
 td .co { display: block; font-size: 14px; color: var(--muted); }
 td.why { min-width: 220px; }
+#pf-table td.n + td.why, #pf-table th.n + th { padding-left: 24px; }
 td.against { min-width: 160px; color: var(--muted); }
 tfoot td { color: var(--ink); font-weight: 600; }
 details summary { cursor: pointer; color: var(--accent); font-size: 15px; }
@@ -666,9 +667,9 @@ function drawExplore() {
 function portfolio() {
   const L = D.latest, P = D.portfolio, dec = dt(L.decision);
   if (P && P.positions && P.positions.length) {
-    $("#pf-intro").innerHTML = `Bought in the Alpaca paper account (pretend money, real prices) on ${esc(P.trade_date)}, from ${L.members_scored} S&amp;P 500 members.`;
+    $("#pf-intro").innerHTML = `Bought in the Alpaca paper account (pretend money, real prices) on ${longDate(dt(P.trade_date))}, from ${L.members_scored} S&amp;P 500 members.`;
     $("#pf-status").className = "status-line on";
-    $("#pf-status").innerHTML = `<i></i>Value on ${esc(P.as_of)}: <b>${money(P.value)}</b>`;
+    $("#pf-status").innerHTML = `<i></i><span>Value at the ${longDate(dt(P.as_of))} close: <b>${money(P.value)}</b>, from ${money(P.invested + P.cash)} at the start</span>`;
     const reason = Object.fromEntries(L.picks.map((p) => [p.ticker, p]));
     const rows = P.positions.map((p) => `<tr><td><span class="tk">${esc(p.ticker)}</span><span class="co">${esc(p.name || reason[p.ticker]?.name || "")}</span></td>
       <td class="n">${(+p.qty).toLocaleString("en-US", { maximumFractionDigits: 4 })}</td><td class="n">${money2(p.price)}</td>
